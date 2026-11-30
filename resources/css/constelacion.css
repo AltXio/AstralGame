@@ -210,7 +210,7 @@ h3 {
     height: 460px;
     margin-top: 10px;
     border-radius: 12px;
-
+    height: 400px;
     overflow: hidden
 }
 
@@ -581,9 +581,7 @@ h3 {
         grid-template-columns: repeat(2, 1fr)
     }
 
-    .sky {
-        height: 400px
-    }
+
 
     .who {
         display: none

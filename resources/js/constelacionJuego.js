@@ -41,31 +41,35 @@ const coordenadasConstelacion = [
     }
 ];
 
-function devolverElementosAlquimicos(nombre) {
-
+function colorDibujoElementosAlquimico(nombre) {
     let color = '';
     let dibujo = '';
+    let nom = '';
     let valores = [];
 
     if (nombre === 'Fuego') {
         color = 'var(--fuego)';
         dibujo = '<polygon points="50,12 90,84 10,84"/>';
-        valores = [color, dibujo];
+        nom = nombre;
+        valores = [color, dibujo, nom];
 
     } else if (nombre === 'Aire') {
         color = 'var(--aire)';
         dibujo = '<polygon points="50,12 90,84 10,84"/><path d="M23 60h54"/>';
-        valores = [color, dibujo];
+        nom = nombre;
+        valores = [color, dibujo, nom];
 
     } else if (nombre === 'Agua') {
         color = 'var(--agua)';
         dibujo = '<polygon points="10,16 90,16 50,88"/>';
-        valores = [color, dibujo];
+        nom = nombre;
+        valores = [color, dibujo, nom];
 
     } else if (nombre === 'Tierra') {
         color = 'var(--tierra)';
         dibujo = '<polygon points="10,16 90,16 50,88"/><path d="M26 44h48"/>';
-        valores = [color, dibujo];
+        nom = nombre;
+        valores = [color, dibujo, nom];
     }
     return valores;
 }
@@ -76,29 +80,30 @@ function valoresElementoAlquimico(elementoQuimicoPrincipal) {
     for (const nombre of nombresElementosAlquimicos) {
         if ((elementoQuimicoPrincipal === "Hidrógeno") && nombre === "Agua") {
 
-            valor = devolverElementosAlquimicos(nombre);
+            valor = colorDibujoElementosAlquimico(nombre);
         } else if ((elementoQuimicoPrincipal === "Titanio" || elementoQuimicoPrincipal === "Hierro" || elementoQuimicoPrincipal === "Calcio") && nombre === "Tierra") {
 
-            valor = devolverElementosAlquimicos(nombre);
+            valor = colorDibujoElementosAlquimico(nombre);
         } else if (elementoQuimicoPrincipal === "Helio" && nombre === "Aire") {
 
-            valor = devolverElementosAlquimicos(nombre);
+            valor = colorDibujoElementosAlquimico(nombre);
         } else if (elementoQuimicoPrincipal === "Cromo" && nombre === "Fuego") {
 
-            valor = devolverElementosAlquimicos(nombre);
+            valor = colorDibujoElementosAlquimico(nombre);
         }
     }
     return valor;
 }
 
 function colorCuerpoCeleste(temperatura) {
-    if (temperatura < 3700) return "#ff8a5c";
-    if (temperatura < 5200) return "#ffb56b";
-    if (temperatura < 6000) return "#ffe4a1";
-    if (temperatura < 7500) return "#fff4e8";
-    if (temperatura < 10000) return "#f8f7ff";
-    if (temperatura < 30000) return "#cad8ff";
-    return "#9bb0ff";
+    let color = "#9bb0ff";
+    if (temperatura < 3700) { color = "#ff8a5c"; }
+    else if (temperatura < 5200) { color = "#ffb56b"; }
+    else if (temperatura < 6000) { color = "#ffe4a1"; }
+    else if (temperatura < 7500) { color = "#fff4e8"; }
+    else if (temperatura < 10000) { color = "#f8f7ff"; }
+    else if (temperatura < 30000) { color = "#cad8ff"; }
+    return color;
 }
 
 function esCuerpoCelestePrincipal(temperatura) {
@@ -113,191 +118,177 @@ function radio(magnitud) {
     return tamano;
 }
 
-function parsearNumero(valor) {
-    return Number(String(valor).replace(",", ".").trim());
+function buscarDatosCoordenadas(constelacionNombre) {
+    let resultado = null;
+    coordenadasConstelacion.forEach(function (coordenadaConstelacion) {
+        if (resultado === null && coordenadaConstelacion.nombre === constelacionNombre) {
+            resultado = coordenadaConstelacion;
+        }
+    });
+    return resultado;
 }
 
-function normalizarNombre(texto) {
-    if (!texto) {
-        return "";
-    }
-    return String(texto)
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim();
-}
+function devolverValoresProyectarCuerpos(cuerposCelestes, posicionCentro, ancho, alto, margenX, margenY) {
+    let posiciones = [];
 
-function buscarDatosCoordenadas(nombreConstelacion) {
-    const objetivo = normalizarNombre(nombreConstelacion);
+    if (cuerposCelestes && cuerposCelestes.length !== 0) {
 
-    for (let i = 0; i < coordenadasConstelacion.length; i++) {
-        const item = coordenadasConstelacion[i];
-        if (normalizarNombre(item.nombre) === objetivo) {
-            return item;
+        //filtramos por cuerpos celestes que tienen datos validos en escension y declinacion
+        const validos = [];
+        for (let i = 0; i < cuerposCelestes.length; i++) {
+            const ascension = cuerposCelestes[i].ascension;
+            const declinacion = cuerposCelestes[i].declinacion;
+            if (Number.isFinite(ascension) && Number.isFinite(declinacion)) {
+                validos.push({ indice: i, ascension: ascension, declinacion: declinacion });
+            }
+        }
+
+        if (validos.length > 0) {
+
+            //Centro de referencia de la posicion en el cielo
+            const tieneCentro = Array.isArray(posicionCentro)
+                && Number.isFinite(posicionCentro[0])
+                && Number.isFinite(posicionCentro[1]);
+
+            const raCentro = tieneCentro
+                ? posicionCentro[0]
+                : validos.reduce((acc, p) => acc + p.ascension, 0) / validos.length;
+
+            const decCentro = tieneCentro
+                ? posicionCentro[1]
+                : validos.reduce((acc, p) => acc + p.declinacion, 0) / validos.length;
+
+            //evitar deformaciones al dibujar constelacion
+            const k = Math.cos((decCentro * Math.PI) / 180) || 1;
+
+            //Obtenemos los valores  de la posicion x e y para obtener sus medidas
+            const puntos = new Array(cuerposCelestes.length).fill(null);
+            let xMin = Infinity;
+            let xMax = -Infinity;
+            let yMin = Infinity;
+            let yMax = -Infinity;
+
+            for (let i = 0; i < validos.length; i++) {
+                const item = validos[i];
+                let deltaAr = item.ascension - raCentro;
+                if (deltaAr > 12) deltaAr -= 24;
+                if (deltaAr < -12) deltaAr += 24;
+
+                const x = -deltaAr * 15 * k;
+                const y = -(item.declinacion - decCentro);
+
+                puntos[item.indice] = { x: x, y: y };
+
+                if (x < xMin) xMin = x;
+                if (x > xMax) xMax = x;
+                if (y < yMin) yMin = y;
+                if (y > yMax) yMax = y;
+            }
+            //calculamos  si la constelacion entra o no en su contenedor
+            const anchoFigura = xMax - xMin;
+            const altoFigura = yMax - yMin;
+
+            const areaUtilX = Math.max(ancho - 2 * margenX, 1);
+            const areaUtilY = Math.max(alto - 2 * margenY, 1);
+
+            let escala = 1;
+            if (anchoFigura > 0 && altoFigura > 0) {
+                escala = Math.min(areaUtilX / anchoFigura, areaUtilY / altoFigura);
+            } else if (anchoFigura > 0) {
+                escala = areaUtilX / anchoFigura;
+            } else if (altoFigura > 0) {
+                escala = areaUtilY / altoFigura;
+            }
+
+            const offsetX = anchoFigura > 0 ? (ancho - anchoFigura * escala) / 2 : ancho / 2;
+            const offsetY = altoFigura > 0 ? (alto - altoFigura * escala) / 2 : alto / 2;
+
+            //convertimos a pixeles para poder plasmarla
+            posiciones = new Array(cuerposCelestes.length).fill(null);
+            for (let i = 0; i < puntos.length; i++) {
+                if (puntos[i]) {
+                    posiciones[i] = {
+                        x: Number((offsetX + (puntos[i].x - xMin) * escala).toFixed(2)),
+                        y: Number((offsetY + (puntos[i].y - yMin) * escala).toFixed(2))
+                    };
+                }
+            }
         }
     }
-    return null;
-}
-
-function proyectarCuerpos(cuerposCelestes, posicionCentro, ancho, alto, margenX, margenY) {
-    if (!cuerposCelestes || cuerposCelestes.length === 0) {
-        return [];
-    }
-
-    const validos = [];
-    for (let i = 0; i < cuerposCelestes.length; i++) {
-        const ar = parsearNumero(cuerposCelestes[i].ascension);
-        const dec = parsearNumero(cuerposCelestes[i].declinacion);
-        if (Number.isFinite(ar) && Number.isFinite(dec)) {
-            validos.push({ indice: i, ar: ar, dec: dec });
-        }
-    }
-
-    if (validos.length === 0) {
-        return [];
-    }
-
-    // Centro de referencia: usa posicion [AR, Dec] de coordenadasConstelacion si existe
-    const tieneCentro = Array.isArray(posicionCentro)
-        && Number.isFinite(Number(posicionCentro[0]))
-        && Number.isFinite(Number(posicionCentro[1]));
-
-    const raCentro = tieneCentro
-        ? Number(posicionCentro[0])
-        : validos.reduce((acc, p) => acc + p.ar, 0) / validos.length;
-
-    const decCentro = tieneCentro
-        ? Number(posicionCentro[1])
-        : validos.reduce((acc, p) => acc + p.dec, 0) / validos.length;
-
-    const k = Math.cos((decCentro * Math.PI) / 180) || 1;
-
-    // Proyección tangencial local con ajuste de cruce 0h / 24h
-    const puntos = new Array(cuerposCelestes.length).fill(null);
-    let xMin = Infinity;
-    let xMax = -Infinity;
-    let yMin = Infinity;
-    let yMax = -Infinity;
-
-    for (let i = 0; i < validos.length; i++) {
-        const item = validos[i];
-        let deltaAr = item.ar - raCentro;
-        if (deltaAr > 12) deltaAr -= 24;
-        if (deltaAr < -12) deltaAr += 24;
-
-        // En el cielo, la Ascensión Recta crece hacia el Este (izquierda en pantalla)
-        const x = -deltaAr * 15 * k;
-        const y = -(item.dec - decCentro);
-
-        puntos[item.indice] = { x: x, y: y };
-
-        if (x < xMin) xMin = x;
-        if (x > xMax) xMax = x;
-        if (y < yMin) yMin = y;
-        if (y > yMax) yMax = y;
-    }
-
-    const anchoFigura = xMax - xMin;
-    const altoFigura = yMax - yMin;
-
-    const areaUtilX = Math.max(ancho - 2 * margenX, 1);
-    const areaUtilY = Math.max(alto - 2 * margenY, 1);
-
-    let escala = 1;
-    if (anchoFigura > 0 && altoFigura > 0) {
-        escala = Math.min(areaUtilX / anchoFigura, areaUtilY / altoFigura);
-    } else if (anchoFigura > 0) {
-        escala = areaUtilX / anchoFigura;
-    } else if (altoFigura > 0) {
-        escala = areaUtilY / altoFigura;
-    }
-
-    const offsetX = anchoFigura > 0 ? (ancho - anchoFigura * escala) / 2 : ancho / 2;
-    const offsetY = altoFigura > 0 ? (alto - altoFigura * escala) / 2 : alto / 2;
-
-    const posiciones = new Array(cuerposCelestes.length).fill(null);
-    for (let i = 0; i < puntos.length; i++) {
-        if (!puntos[i]) continue;
-        posiciones[i] = {
-            x: Number((offsetX + (puntos[i].x - xMin) * escala).toFixed(2)),
-            y: Number((offsetY + (puntos[i].y - yMin) * escala).toFixed(2))
-        };
-    }
-
     return posiciones;
 }
 
-function dibujarFormaConstelacion(constelacion, colocadas) {
+function dibujarFormaConstelacion(constelacionData) {
     const ancho = 600;
     const alto = 440;
-    const cuerpos = constelacion.cuerposCelestes || [];
-    const lineas = constelacion.lineas || [];
-    const estadoColocadas = colocadas || {};
+    const cuerpos = constelacionData.cuerposCelestes;
+    const lineas = constelacionData.lineas;
 
-    const posiciones = proyectarCuerpos(cuerpos, constelacion.posicion, ancho, alto, 80, 45);
-    if (posiciones.length === 0) {
-        return "";
+    const estadoColocadas = constelacionData.colocadas;
+
+    const posiciones = devolverValoresProyectarCuerpos(cuerpos, constelacionData.posicion, ancho, alto, 80, 45);
+    let svg = '';
+    if (posiciones.length > 0) {
+
+
+        //inicializamos la etiqueta svg
+        svg = '<svg viewBox="0 0 ' + ancho + ' ' + alto + '" width="100%" height="100%">';
+
+        // pinta las lineas de la coordenada como iran unidas como es un array , el origen que es pos[0] y el final que es pos[1]
+        for (let i = 0; i < lineas.length; i++) {
+            const par = lineas[i];
+            const origen = par[0];
+            const destino = par[1];
+            if (posiciones[origen] && posiciones[destino]) {
+                const listoOrigen = !cuerpos[origen].esPrincipal || estadoColocadas[origen] === true;
+                const listoDestino = !cuerpos[destino].esPrincipal || estadoColocadas[destino] === true;
+
+                if (listoOrigen && listoDestino) {
+                    svg += '<line x1="' + posiciones[origen].x + '" y1="' + posiciones[origen].y + '"'
+                        + ' x2="' + posiciones[destino].x + '" y2="' + posiciones[destino].y + '"'
+                        + ' stroke="#e8cf8a" stroke-width="1.6" opacity="0.9"/>';
+                } else {
+                    svg += '<line x1="' + posiciones[origen].x + '" y1="' + posiciones[origen].y + '"'
+                        + ' x2="' + posiciones[destino].x + '" y2="' + posiciones[destino].y + '"'
+                        + ' stroke="#3a4468" stroke-width="1" opacity="0.5" stroke-dasharray="3 4"/>';
+                }
+            }
+        }
+
+        // 2. Puntos / estrellas en sus posiciones proyectadas
+        for (let i = 0; i < cuerpos.length; i++) {
+            if (posiciones[i]) {
+
+                const cuerpo = cuerpos[i];
+                const x = posiciones[i].x;
+                const y = posiciones[i].y;
+                const tamano = radio(cuerpo.magnitud);
+
+                // Dibujamos las estrellas secundarias fijas como punto
+                if (!cuerpo.esPrincipal) {
+                    svg += '<circle cx="' + x + '" cy="' + y + '" r="' + Math.max(tamano * 0.55, 2) + '"'
+                        + ' fill="#cfd8f5" opacity="0.8"/>';
+
+                } else {
+
+                    // dibujamos las estrellas principales con puntos  y un circulo grande
+                    svg += '<g class="node" data-i="' + i + '" data-id="' + (cuerpo.id || "") + '" style="cursor:pointer">';
+                    if (estadoColocadas[i] === true) {
+                        const colorEstrella = colorCuerpoCeleste(cuerpo.temperatura) || "#ffffff";
+                        svg += '<circle cx="' + x + '" cy="' + y + '" r="' + tamano + '" fill="' + colorEstrella + '"/>';
+                        svg += '<text x="' + (x + tamano + 10) + '" y="' + (y + 3) + '" fill="#e8ecff" font-size="12">'
+                            + (cuerpo.nombre || "") + '</text>';
+                    } else {
+                        svg += '<circle class="hueco" cx="' + x + '" cy="' + y + '" r="' + (tamano + 8) + '"'
+                            + ' fill="transparent" stroke="#aab8e8" stroke-dasharray="3 3"/>';
+                        svg += '<circle cx="' + x + '" cy="' + y + '" r="2.5" fill="#aab8e8"/>';
+                    }
+                    svg += '</g>';
+                }
+            }
+        }
+        svg += '</svg>';
     }
-
-    let svg = '<svg viewBox="0 0 ' + ancho + ' ' + alto + '" width="100%" height="100%">';
-
-    // 1. Líneas entre pares de cuerpos celestes [origen, destino]
-    for (let i = 0; i < lineas.length; i++) {
-        const par = lineas[i];
-        const origen = Number(par[0]);
-        const destino = Number(par[1]);
-
-        if (!posiciones[origen] || !posiciones[destino] || !cuerpos[origen] || !cuerpos[destino]) {
-            continue;
-        }
-
-        const listoOrigen = !cuerpos[origen].esPrincipal || estadoColocadas[origen] === true;
-        const listoDestino = !cuerpos[destino].esPrincipal || estadoColocadas[destino] === true;
-
-        if (listoOrigen && listoDestino) {
-            svg += '<line x1="' + posiciones[origen].x + '" y1="' + posiciones[origen].y + '"'
-                + ' x2="' + posiciones[destino].x + '" y2="' + posiciones[destino].y + '"'
-                + ' stroke="#e8cf8a" stroke-width="1.6" opacity="0.9"/>';
-        } else {
-            svg += '<line x1="' + posiciones[origen].x + '" y1="' + posiciones[origen].y + '"'
-                + ' x2="' + posiciones[destino].x + '" y2="' + posiciones[destino].y + '"'
-                + ' stroke="#3a4468" stroke-width="1" opacity="0.5" stroke-dasharray="3 4"/>';
-        }
-    }
-
-    // 2. Puntos / estrellas en sus posiciones proyectadas
-    for (let i = 0; i < cuerpos.length; i++) {
-        if (!posiciones[i]) continue;
-
-        const cuerpo = cuerpos[i];
-        const x = posiciones[i].x;
-        const y = posiciones[i].y;
-        const tamano = radio(cuerpo.magnitud);
-
-        // Estrellas secundarias de estructura (temperatura === 0)
-        if (!cuerpo.esPrincipal) {
-            svg += '<circle cx="' + x + '" cy="' + y + '" r="' + Math.max(tamano * 0.55, 2) + '"'
-                + ' fill="#cfd8f5" opacity="0.8"/>';
-            continue;
-        }
-
-        // Estrellas principales interactivas
-        svg += '<g class="node" data-i="' + i + '" data-id="' + (cuerpo.id || "") + '" style="cursor:pointer">';
-        if (estadoColocadas[i] === true) {
-            const colorEstrella = colorCuerpoCeleste(cuerpo.temperatura) || "#ffffff";
-            svg += '<circle cx="' + x + '" cy="' + y + '" r="' + tamano + '" fill="' + colorEstrella + '"/>';
-            svg += '<text x="' + (x + tamano + 10) + '" y="' + (y + 3) + '" fill="#e8ecff" font-size="12">'
-                + (cuerpo.nombre || "") + '</text>';
-        } else {
-            svg += '<circle class="hueco" cx="' + x + '" cy="' + y + '" r="' + (tamano + 8) + '"'
-                + ' fill="transparent" stroke="#aab8e8" stroke-dasharray="3 3"/>';
-            svg += '<circle cx="' + x + '" cy="' + y + '" r="2.5" fill="#aab8e8"/>';
-        }
-        svg += '</g>';
-    }
-
-    svg += '</svg>';
     return svg;
 }
 
@@ -308,81 +299,61 @@ let guardadas = JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || "{}");
 
 function mostrarPistas(indiceI, cont, constelacion) {
     const target = constelacion || constelacionesData[indiceActual];
-    if (!target || !target.cuerposCelestes[indiceI]) return;
+    const cuerpoCeleste = target ? target.cuerposCelestes[indiceI] : null;
+    const contenedorPistas = cuerpoCeleste ? target.elementoDOM.querySelector(".fb") : null;
 
-    const cuerpoCeleste = target.cuerposCelestes[indiceI];
-    const contenedorPistas = target.elementoDOM
-        ? target.elementoDOM.querySelector(".fb")
-        : document.querySelector(".fb");
-    if (!contenedorPistas) return;
+    if (contenedorPistas) {
 
-    let elementoPrincipal = "";
-    let elementoSecundario = "";
-    let elementoTerciario = "";
+        const elementoPrincipal = cuerpoCeleste.elementoPrincipal;
+        const elementoSecundario = cuerpoCeleste.elementoSecundario;
+        const elementoTerciario = cuerpoCeleste.elementoTerciario;
+        const descubrio = cuerpoCeleste.descubridor;
+        const fechaDescubierta = cuerpoCeleste.anyoDescubierto;
 
-    (cuerpoCeleste.elementos || []).forEach(function (item) {
-        const orden = item.pivot ? Number(item.pivot.orden) : null;
-        if (orden === 1) elementoPrincipal = item.nombre;
-        else if (orden === 2) elementoSecundario = item.nombre;
-        else if (orden === 3) elementoTerciario = item.nombre;
-    });
+        const valores = valoresElementoAlquimico(elementoPrincipal);
 
-    const descubrio = cuerpoCeleste.descubridor
-        || (cuerpoCeleste.elementoDOM && cuerpoCeleste.elementoDOM.dataset.descubridor)
-        || "";
-    const fechaDescubierta = cuerpoCeleste.anyoDescubierto
-        || (cuerpoCeleste.elementoDOM && (cuerpoCeleste.elementoDOM.dataset.anyodescubierto || cuerpoCeleste.elementoDOM.dataset.anyoDescubierto))
-        || "";
+        const paso = ((cont - 1) % 5) + 1;
 
-    const val = valoresElementoAlquimico(elementoPrincipal);
-    const paso = ((cont - 1) % 6) + 1;
-
-    if (paso === 1) {
-        contenedorPistas.innerHTML =
-            `<h2>Pista</h2>
+        if (paso === 1) {
+            contenedorPistas.innerHTML =
+                `<h2>Pista</h2>
              <span class="texto">Su elemento principal y secundario son: ${elementoPrincipal} -- ${elementoSecundario}</span>`;
-    } else if (paso === 2) {
-        contenedorPistas.innerHTML =
-            `<h2>Pista</h2>
+        } else if (paso === 2) {
+            contenedorPistas.innerHTML =
+                `<h2>Pista</h2>
              <span class="texto">Fue descubierto por: ${descubrio} en el año ${fechaDescubierta}</span>`;
-    } else if (paso === 3) {
-        contenedorPistas.innerHTML =
-            `<h2>Pista</h2>
-             <span class="texto">Su elemento secundario y principal son: ${elementoSecundario} -- ${elementoPrincipal}</span>`;
-    } else if (paso === 4) {
-        contenedorPistas.innerHTML =
-            `<h2>Pista</h2>
-             <span class="texto">Su temperatura es: ${cuerpoCeleste.temperatura} y su elemento Alquímico es: ${val[2] || ""}</span>`;
-    } else if (paso === 5) {
-        contenedorPistas.innerHTML =
-            `<h2>Pista</h2>
+
+        } else if (paso === 3) {
+            contenedorPistas.innerHTML =
+                `<h2>Pista</h2>
+             <span class="texto">Su temperatura es: ${cuerpoCeleste.temperatura} y su elemento Alquímico es: ${valores[2]}</span>`;
+        } else if (paso === 4) {
+            contenedorPistas.innerHTML =
+                `<h2>Pista</h2>
              <span class="texto">Su elemento terciario y principal son: ${elementoTerciario} -- ${elementoPrincipal}</span>`;
-    } else if (paso === 6) {
-        contenedorPistas.innerHTML =
-            `<h2>Pista</h2>
+        } else if (paso === 5) {
+            contenedorPistas.innerHTML =
+                `<h2>Pista</h2>
              <span class="texto">Su elemento secundario y terciario son: ${elementoSecundario} -- ${elementoTerciario}</span>`;
+        }
     }
 }
 
-function comprobarVictoria(totalPrincipales, constelacion) {
-    const target = constelacion || constelacionesData[indiceActual];
-    if (!target) return false;
+function comprobarVictoria(totalPrincipales) {
+    let victoria = false;
+    const cardConstelacionData = constelacionesData[indiceActual];
 
-    const colocadas = target.colocadas || {};
-
-    if (Object.keys(colocadas).length === totalPrincipales) {
-        const descripcion = target.descripcionMitologica
-            || (target.elementoDOM && (target.elementoDOM.dataset.descripcionMitologica || target.elementoDOM.dataset.descripcion))
-            || "";
+    if (cardConstelacionData && Object.keys(cardConstelacionData.colocadas).length === totalPrincipales) {
+        const descripcionMitologica = cardConstelacionData.descripcionMitologica;
 
         // Copia serializable (sin referencias al DOM)
-        guardadas[target.id] = {
-            id: target.id,
-            nombre: target.nombre,
-            descripcion: descripcion,
-            posicion: target.posicion,
-            lineas: target.lineas,
-            cuerposCelestes: target.cuerposCelestes.map(function (c) {
+        guardadas[cardConstelacionData.id] = {
+            id: cardConstelacionData.id,
+            nombre: cardConstelacionData.nombre,
+            descripcionMitologica: descripcionMitologica,
+            posicion: cardConstelacionData.posicion,
+            lineas: cardConstelacionData.lineas,
+            cuerposCelestes: cardConstelacionData.cuerposCelestes.map(function (c) {
                 return {
                     id: c.id,
                     nombre: c.nombre,
@@ -398,8 +369,8 @@ function comprobarVictoria(totalPrincipales, constelacion) {
             })
         };
 
-        if (target.elementoDOM) {
-            target.elementoDOM.dataset.completada = "true";
+        if (cardConstelacionData.elementoDOM) {
+            cardConstelacionData.elementoDOM.dataset.completada = "true";
         }
 
         try {
@@ -408,306 +379,352 @@ function comprobarVictoria(totalPrincipales, constelacion) {
             console.error("Error al guardar:", error);
         }
 
-        const contenedorPistas = target.elementoDOM
-            ? target.elementoDOM.querySelector(".fb")
-            : document.querySelector(".fb");
+        const contenedorPistas = cardConstelacionData.elementoDOM ? cardConstelacionData.elementoDOM.querySelector(".fb") : document.querySelector(".fb");
         if (contenedorPistas) {
-            contenedorPistas.innerHTML = `<h2>Sabías que:</h2><p>${descripcion}</p>`;
-            completada = true;
+            const textoHDos = document.createElement('h2');
+            const textoP = document.createElement('p');
+            textoHDos.textContent = 'Sabías que:';
+            textoP.textContent = `${descripcionMitologica}`;
+            contenedorPistas.replaceChildren(textoHDos, textoP);
         }
 
-        const btnNext = target.elementoDOM
-            ? target.elementoDOM.querySelector(".next")
+        const btnNext = cardConstelacionData.elementoDOM
+            ? cardConstelacionData.elementoDOM.querySelector(".next")
             : document.querySelector(".next");
 
         if (btnNext) {
             btnNext.disabled = false;
-            btnNext.onclick = function () {
-                target.elementoDOM.style.display = "none";
+
+            btnNext.addEventListener('click', async function () {
+                btnNext.disabled = true; // Evita doble clic mientras responde fetch
+                cardConstelacionData.elementoDOM.style.display = "none";
                 indiceActual++;
 
                 if (indiceActual < constelacionesData.length) {
-                    const siguiente = constelacionesData[indiceActual];
-                    siguiente.elementoDOM.style.display = "";
+                    const constelacionData = constelacionesData[indiceActual];
+                    constelacionData.elementoDOM.style.display = "";
 
+                    // Extraemos el id_nivel de la nueva constelación
+                    const nivelEl = constelacionData.elementoDOM.querySelector('.sub .texto[data-id]');
+                    const nuevoNivelId = nivelEl ? nivelEl.dataset.id : null;
 
-                    renderizarConstelacion(siguiente);
+                    await iniciarSesionNivel(nuevoNivelId);
+                    renderizarConstelacion(constelacionData);
                 } else {
                     const lista = document.getElementById("lista-constelaciones");
                     if (lista) {
                         lista.innerHTML = "<div class='panel'><h2>¡Enhorabuena!</h2><p>Has completado todas las constelaciones.</p></div>";
                     }
                 }
-            };
+            }, { once: true });
+
         }
-        return true;
+        victoria = true;
     }
-    return false;
+    return victoria;
 }
 
-function renderizarConstelacion(constelacion) {
-    if (!constelacion || !constelacion.elementoDOM) return;
+function renderizarConstelacion(constelacionData) {
 
-    const contenedorSky = constelacion.elementoDOM.querySelector(".sky");
-    const contenedorFb = constelacion.elementoDOM.querySelector(".fb");
-    if (!contenedorSky) return;
+    const cardDibujoConstelacion = constelacionData.elementoDOM.querySelector(".sky");
+    const cardDibujoCuerpoCeleste = constelacionData.elementoDOM.querySelector(".fb");
 
-    if (!constelacion.colocadas) {
-        constelacion.colocadas = {};
+    //inserto la propiedad colocadas
+    if (!constelacionData.colocadas) {
+        constelacionData.colocadas = {};
     }
 
-    contenedorSky.innerHTML = dibujarFormaConstelacion(constelacion, constelacion.colocadas);
+    cardDibujoConstelacion.innerHTML = dibujarFormaConstelacion(constelacionData);
 
-    const totalPrincipales = constelacion.cuerposCelestes.filter(c => c.esPrincipal).length;
-    const puntos = contenedorSky.querySelectorAll(".node");
+    const totalPrincipales = constelacionData.cuerposCelestes.filter(c => c.esPrincipal).length;
+    const puntos = cardDibujoConstelacion.querySelectorAll(".node");
     let cont = 0;
 
     for (const nodo of puntos) {
-        const indice = Number(nodo.dataset.i);
+        const indiceNodo = Number(nodo.dataset.i);
 
-        if (constelacion.colocadas[indice]) continue;
+        if (!constelacionData.colocadas[indiceNodo]) {
 
-        nodo.ondragover = function (e) {
-            e.preventDefault();
-        };
+            nodo.ondragover = function (e) {
+                e.preventDefault();
+            };
 
-        nodo.ondrop = function (e) {
-            intentos++;
-            e.preventDefault();
-            const raw = e.dataTransfer.getData("text/plain");
-            if (raw === "") return;
-            const piezaIndice = Number(raw);
+            nodo.ondrop = function (e) {
+                intentos++;
+                e.preventDefault();
 
-            if (piezaIndice === indice) {
-                constelacion.colocadas[indice] = true;
+                //recuperamos el indice guardado al crear la card de cuerpo celeste
+                const indiceCardCuerpoCeleste = e.dataTransfer.getData("text/plain");
+                if (indiceCardCuerpoCeleste !== "") {
+                    const indiceCuerpoCeleste = Number(indiceCardCuerpoCeleste);
 
-                const cuerpoDOM = constelacion.cuerposCelestes[piezaIndice].elementoDOM;
-                const tarjeta = cuerpoDOM.closest(".card_cuerpo_celeste") || cuerpoDOM;
-                tarjeta.style.display = "none"; // Ocultar en lugar de .remove()
+                    if (indiceCuerpoCeleste === indiceNodo) {
 
-                renderizarConstelacion(constelacion);
+                        constelacionData.colocadas[indiceNodo] = true;
+                        const cuerpoDOM = constelacionData.cuerposCelestes[indiceCuerpoCeleste].elementoDOM;
 
-                if (contenedorFb) {
-                    contenedorFb.innerHTML = "<h2>Genial</h2><p>¡Vamos a por otra!</p>";
-                }
+                        //usamos closets para poder subir hasta la card principal
+                        const tarjeta = cuerpoDOM.closest(".card_cuerpo_celeste");
+                        tarjeta.style.display = "none"; // Ocultar en lugar de .remove()
 
-                const gano = comprobarVictoria(totalPrincipales, constelacion);
+                        //actualiza la constelacion y vuelve a dibujar lo que falta completar
+                        renderizarConstelacion(constelacionData);
 
-                constelacion.elementoDOM.querySelectorAll(".final-victoria").forEach((el) => {
-                    el.hidden = gano;
-                });
-
-                // Al completar la constelación, vuelven a aparecer todas las tarjetas
-                if (gano) {
-                    completada = true;
-        enviarAvisoSesion();
-                    constelacion.cuerposCelestes.forEach((cuerpo, i) => {
-                        if (!cuerpo.elementoDOM) return;
-
-                        const tarjeta = cuerpo.elementoDOM.closest(".card_cuerpo_celeste") || cuerpo.elementoDOM;
-                        const pertenece = Boolean(cuerpo.esPrincipal) || Boolean(constelacion.colocadas[i]);
-
-                        if (pertenece) {
-                            tarjeta.style.display = "";
-                            cuerpo.elementoDOM.draggable = false; // Evita volver a arrastrarlas al consultar su info
-                        } else {
-                            tarjeta.style.display = "none";
+                        if (cardDibujoCuerpoCeleste) {
+                            const textoHDos = document.createElement('h2');
+                            const textoP = document.createElement('p');
+                            textoHDos.textContent = 'Genial';
+                            textoP.textContent = '¡Vamos a por otra!';
+                            cardDibujoCuerpoCeleste.replaceChildren(textoHDos, textoP);
                         }
-                    });
+
+                        const gano = comprobarVictoria(totalPrincipales);
+
+                        constelacionData.elementoDOM.querySelectorAll(".final-victoria").forEach((el) => {
+                            el.hidden = gano;
+                        });
+
+                        // Al completar la constelación, vuelven a aparecer todas las tarjetas
+                        if (gano) {
+                            completada = true;
+                            enviarAvisoSesion();
+                            constelacionData.cuerposCelestes.forEach((cuerpo, i) => {
+                                if (cuerpo.elementoDOM) {
+
+                                    const tarjetaCuerpo = cuerpo.elementoDOM.closest(".card_cuerpo_celeste") || cuerpo.elementoDOM;
+                                    const pertenece = Boolean(cuerpo.esPrincipal) || Boolean(constelacionData.colocadas[i]);
+
+                                    if (pertenece) {
+                                        tarjetaCuerpo.style.display = "";
+                                        tarjetaCuerpo.draggable = false; // Evita volver a arrastrarlas al consultar su info
+                                    } else {
+                                        tarjetaCuerpo.style.display = "none";
+                                    }
+                                }
+                            });
+                        }
+
+                    } else if (cardDibujoCuerpoCeleste) {
+                        cardDibujoCuerpoCeleste.innerHTML = "<h2>Ups</h2><p>Esa estrella no va ahí. ¡Prueba con otra!</p>";
+                        errores++;
+                    }
+                }
+            };
+            nodo.addEventListener('click', function () {
+                cont++;
+                ayudas++;
+                const puntoSeleccionado = cardDibujoConstelacion.querySelector(".node.seleccionado");
+                if (puntoSeleccionado !== null) {
+                    puntoSeleccionado.classList.remove("seleccionado");
                 }
 
-            } else if (contenedorFb) {
-                contenedorFb.innerHTML = "<h2>Ups</h2><p>Esa estrella no va ahí. ¡Prueba con otra!</p>";
-                 errores++;
-                 console.log("Errores: " + errores);
-            }
-        };
-
-        nodo.onclick = function () {
-            cont++;
-            ayudas++;
-            const puntoSeleccionado = contenedorSky.querySelector(".node.seleccionado");
-            if (puntoSeleccionado !== null) {
-                puntoSeleccionado.classList.remove("seleccionado");
-            }
-
-            nodo.classList.add("seleccionado");
-            mostrarPistas(indice, cont, constelacion);
-        };
+                nodo.classList.add("seleccionado");
+                mostrarPistas(indiceNodo, cont, constelacionData);
+            });
+        }
     }
 }
 
 const nombresElementosAlquimicos = [];
 
-document.querySelectorAll('.elemento_alquimico').forEach(function (elementAlquimico) {
-    const nombre = elementAlquimico.dataset.nombre;
-    nombresElementosAlquimicos.push(nombre);
-    let valores = devolverElementosAlquimicos(nombre);
-    elementAlquimico.style.setProperty('--color', valores[0]);
+function dibujarElementosAlquimicos(nombresElementosAlquimicos) {
 
-    const iconoSvg = elementAlquimico.querySelector('.elemento-icono');
-    if (iconoSvg) {
-        iconoSvg.innerHTML = valores[1];
-    }
-});
+    const cardElementoAlquimico = document.querySelectorAll('.elemento_alquimico');
+    cardElementoAlquimico.forEach(function (elementAlquimico) {
 
-const constelacionesData = [];
-const nombreConstelaciones = [];
-const constelacionItems = document.querySelectorAll('.constelacion-item');
-const indexConstelacion = [];
+        const nombre = elementAlquimico.dataset.nombre;
+        nombresElementosAlquimicos.push(nombre);
 
-constelacionItems.forEach(function (constelacionItem, indiceBucle) {
+        const colorDibujo = colorDibujoElementosAlquimico(nombre);
+        const color = colorDibujo[0];
+        const dibujo = colorDibujo[1];
 
-    const idConstelacion = constelacionItem.dataset.id;
-    const nombreConstelacion = constelacionItem.dataset.nombre;
-    const indiceConstelacion = Number(constelacionItem.dataset.indice);
-    indexConstelacion.push(indiceConstelacion);
+        const textoSpan = document.createElement('span');
+        textoSpan.textContent = `${nombre}`;
 
-    if (nombreConstelacion && nombreConstelaciones.indexOf(nombreConstelacion) === -1) {
-        nombreConstelaciones.push(nombreConstelacion);
-    }
-
-    const cuerposDeConstelacion = [];
-    const cuerposCelestes = constelacionItem.querySelectorAll('.cuerpo_celeste');
-
-    if (indiceBucle === 0) {
-        constelacionItem.style.display = "";
-    } else {
-        constelacionItem.style.display = "none";
-    }
-
-    cuerposCelestes.forEach(function (cuerpoCeleste, indiceCuerpo) {
-
-        const temperaturaTexto = cuerpoCeleste.dataset.temperatura;
-        const declinacionTexto = cuerpoCeleste.dataset.declinacion;
-        const ascensionTexto = cuerpoCeleste.dataset.ascension;
-        const magnitudTexto = cuerpoCeleste.dataset.magnitud;
-        const anyoDescubierto = cuerpoCeleste.dataset.anyodescubierto;
-        const descubridor = cuerpoCeleste.dataset.descubridor;
-
-        const declinacion = Number(declinacionTexto)
-        const ascension = Number(ascensionTexto);
-        const magnitud = Number(magnitudTexto);
-
-        const temperatura = Number(temperaturaTexto);
-        const nombre = cuerpoCeleste.dataset.nombre;
-        const id = cuerpoCeleste.dataset.id;
-
-        const esPrincipal = esCuerpoCelestePrincipal(temperatura);
-        const card = cuerpoCeleste.closest('.card_cuerpo_celeste');
-
-        cuerpoCeleste.draggable = true;
-
-        let elementos = [];
-        if (cuerpoCeleste.dataset.elementos) {
-            elementos = JSON.parse(cuerpoCeleste.dataset.elementos);
+        if (color && dibujo) {
+            elementAlquimico.innerHTML = `
+             <svg class="elemento-icono" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" style="color: ${color};">
+              ${dibujo}
+             </svg> `;
         }
+        elementAlquimico.appendChild(textoSpan);
 
-        cuerposDeConstelacion.push({
-            id: id,
-            nombre: nombre,
-            temperatura: temperatura,
-            declinacion: declinacion,
-            ascension: ascension,
-            magnitud: magnitud,
-            esPrincipal: esPrincipal,
-            elementos: elementos,
-            anyoDescubierto: anyoDescubierto,   // NUEVO
-            descubridor: descubridor,
-            elementoDOM: cuerpoCeleste
-        });
-
-
-        if (esPrincipal) {
-
-            const piezaArrastrable = card || cuerpoCeleste;
-            piezaArrastrable.draggable = true;
-
-            piezaArrastrable.ondragstart = function (e) {
-                e.dataTransfer.setData("text/plain", String(indiceCuerpo));
-            };
-
-
-            const info = cuerpoCeleste.querySelector('.small');
-
-            const orb = cuerpoCeleste.querySelector('.orb');
-
-            if (orb) {
-                const temperaturaColor = colorCuerpoCeleste(temperatura);
-                orb.style.setProperty('--c', temperaturaColor);
-            }
-
-            if (info) {
-                let nombreQuimicoPrincipal = '';
-                let nombreQuimicoSecundario = '';
-                let nombreQuimicoTerciario = '';
-                let valor = [];
-                elementos.forEach(function (item) {
-                    const orden = item.pivot ? Number(item.pivot.orden) : null;
-
-
-                    if (orden === 1) {
-                        nombreQuimicoPrincipal = item.nombre;
-
-                        valor = valoresElementoAlquimico(nombreQuimicoPrincipal);
-
-
-                    } else if (orden === 2) {
-                        nombreQuimicoSecundario = item.nombre;
-                    } else if (orden === 3) {
-                        nombreQuimicoTerciario = item.nombre;
-                    }
-
-                    info.innerHTML = `<h3> ${nombre}  </h3>
-                                  <h3>${temperatura}</h3>
-                                  <h3>${nombreQuimicoPrincipal}</h3>
-                                  <svg viewBox="0 0 100 100" width="50" height="50" stroke="currentColor" style='color:${valor[0] || ""}' fill="none" stroke-width="6">${valor[1] || ""}</svg>`;
-
-                    let clicki = false;
-
-                    cuerpoCeleste.onclick = function () {
-                        const infoExtra = cuerpoCeleste.querySelector('.info-extra');
-
-                        if (!clicki) {
-                            infoExtra.innerHTML = `<span class="">Datos extra: <br>Elemento principal: ${nombreQuimicoPrincipal},  secundario: ${nombreQuimicoSecundario}, terciario: ${nombreQuimicoTerciario}, descubierto en: ${anyoDescubierto}, por ${descubridor}</span>`;
-                            clicki = true;
-                        } else {
-                            infoExtra.innerHTML = "";
-                            clicki = false;
-                        }
-                    };
-                }
-                );
-            }
-        } else {
-            if (card) {
-                card.style.display = 'none';
-            }
-        }
     });
 
-    const datosCoord = buscarDatosCoordenadas(nombreConstelacion);
+}
 
-    const objetoConstelacion = {
-        id: idConstelacion,
-        nombre: nombreConstelacion,
-        indice: indiceConstelacion,
-        posicion: datosCoord ? datosCoord.posicion : null,
-        lineas: datosCoord ? datosCoord.lineas : [],
-        cuerposCelestes: cuerposDeConstelacion,
-        elementoDOM: constelacionItem
-    };
+dibujarElementosAlquimicos(nombresElementosAlquimicos);
 
-    constelacionesData.push(objetoConstelacion);
+const constelacionesData = [];
 
+function mostrarConstelacion(constelacionesData) {
 
-});
+    const constelacionesItems = document.querySelectorAll('.constelacion-item');
+
+    constelacionesItems.forEach(function (constelacionItem) {
+        const idConstelacion = constelacionItem.dataset.id;
+        const nombreConstelacion = constelacionItem.dataset.nombre;
+        const indiceConstelacion = Number(constelacionItem.dataset.indice);
+        const descripcionMitologica = constelacionItem.dataset.descripcionMitologica;
+        const cuerposDeConstelacion = [];
+        const cuerposCelestes = constelacionItem.querySelectorAll('.cuerpo_celeste');
+
+        let cuerpoAbierto = null;
+        mostrarCuerpoCeleste(cuerposCelestes);
+
+        const datosCoord = buscarDatosCoordenadas(nombreConstelacion);
+
+        const objetoConstelacion = {
+            id: idConstelacion,
+            nombre: nombreConstelacion,
+            indice: indiceConstelacion,
+            descripcionMitologica: descripcionMitologica,
+            posicion: datosCoord ? datosCoord.posicion : null,
+            lineas: datosCoord ? datosCoord.lineas : [],
+            cuerposCelestes: cuerposDeConstelacion,
+            elementoDOM: constelacionItem
+        };
+
+        constelacionesData.push(objetoConstelacion);
+
+        function mostrarCuerpoCeleste(cuerposCelestes) {
+            cuerposCelestes.forEach(function (cuerpoCeleste) {
+
+                const temperatura = Number(cuerpoCeleste.dataset.temperatura);
+                const declinacion = Number(cuerpoCeleste.dataset.declinacion);
+                const ascension = Number(cuerpoCeleste.dataset.ascension);
+                const magnitud = Number(cuerpoCeleste.dataset.magnitud);
+                const anyoDescubierto = cuerpoCeleste.dataset.anyodescubierto;
+                const descubridor = cuerpoCeleste.dataset.descubridor;
+                const nombre = cuerpoCeleste.dataset.nombre;
+                const idCuerpoCeleste = cuerpoCeleste.dataset.id;
+
+                const esPrincipal = esCuerpoCelestePrincipal(temperatura);
+                const cardCuerpoCeleste = cuerpoCeleste.closest('.card_cuerpo_celeste');
+
+                let elementosQuimicos = [];
+                if (cuerpoCeleste.dataset.elementos) {
+                    elementosQuimicos = JSON.parse(cuerpoCeleste.dataset.elementos);
+                }
+                const quimicos = obtenerElementosPorOrden(elementosQuimicos);
+                const indicePosicion = cuerposDeConstelacion.length;
+                cuerposDeConstelacion.push({
+                    id: idCuerpoCeleste,
+                    nombre: nombre,
+                    temperatura: temperatura,
+                    declinacion: declinacion,
+                    ascension: ascension,
+                    magnitud: magnitud,
+                    esPrincipal: esPrincipal,
+                    elementoPrincipal: quimicos.principal,
+                    elementoSecundario: quimicos.secundario,
+                    elementoTerciario: quimicos.terciario,
+                    elementos: elementosQuimicos,
+                    anyoDescubierto: anyoDescubierto,   // NUEVO
+                    descubridor: descubridor,
+                    elementoDOM: cuerpoCeleste
+                });
+
+                if (esPrincipal) {
+                    cardCuerpoCeleste.draggable = true;
+
+                    //al crear el la card de cuepos celestes ya le paso la id , como data transfer solo recibe texto ps se pasa a string 
+                    cardCuerpoCeleste.ondragstart = function (e) {
+                        e.dataTransfer.setData("text/plain", String(indicePosicion));
+                    };
+
+                    const orb = cuerpoCeleste.querySelector('.orb');
+                    const temperaturaColor = colorCuerpoCeleste(temperatura);
+                    orb.style.setProperty('--c', temperaturaColor);
+
+                    mostrarInfoCuerpoCeleste(cuerpoCeleste, quimicos, nombre, temperatura, anyoDescubierto, descubridor);
+                } else {
+                    cardCuerpoCeleste.style.display = 'none';
+
+                }
+            });
+        }
+        function obtenerElementosPorOrden(elementosQuimicos) {
+            const resultado = { principal: "", secundario: "", terciario: "" };
+
+            elementosQuimicos.forEach(function (elementoQuimico) {
+                const orden = elementoQuimico.pivot ? Number(elementoQuimico.pivot.orden) : null;
+
+                if (orden === 1) {
+                    resultado.principal = elementoQuimico.nombre;
+
+                } else if (orden === 2) {
+                    resultado.secundario = elementoQuimico.nombre;
+                } else if (orden === 3) {
+                    resultado.terciario = elementoQuimico.nombre;
+                }
+            });
+            return resultado;
+        }
+        function mostrarInfoCuerpoCeleste(cuerpoCeleste, quimicos, nombre, temperatura, anyoDescubierto, descubridor) {
+
+            const valor = valoresElementoAlquimico(quimicos.principal);
+            const info = cuerpoCeleste.querySelector('.small');
+            const nombrehTres = document.createElement('h3');
+            const temperaturahTres = document.createElement('h3');
+            const principalhTres = document.createElement('h3');
+
+            nombrehTres.textContent = `${nombre}`;
+            temperaturahTres.textContent = `${temperatura}`;
+            principalhTres.textContent = `${quimicos.principal}`;
+            info.innerHTML = `<svg viewBox="0 0 100 100" width="50" height="50" stroke="currentColor" style='color:${valor[0]}' fill="none" stroke-width="6">${valor[1] || ""}</svg>`;
+
+            info.appendChild(nombrehTres);
+            info.appendChild(temperaturahTres);
+            info.appendChild(principalhTres);
+
+            let abierto = false;
+
+            cuerpoCeleste.addEventListener('click', function () {
+                const infoExtra = cuerpoCeleste.querySelector('.info-extra');
+
+                const datosExtraPrincipal = document.createElement('p');
+                const datosExtraSecundario = document.createElement('p');
+                const datosExtraTerciario = document.createElement('p');
+                const datosExtraFecha = document.createElement('p');
+
+                if (abierto) {
+                    infoExtra.innerHTML = '';
+                    abierto = false;
+                    if (cuerpoAbierto === cuerpoCeleste) {
+                        cuerpoAbierto = null;
+                    }
+
+                } else if (cuerpoAbierto === null || cuerpoAbierto === cuerpoCeleste) {
+
+                    datosExtraPrincipal.textContent = `Principal: ${quimicos.principal}`;
+                    datosExtraSecundario.textContent = `Secundario: ${quimicos.secundario}`;
+                    datosExtraTerciario.textContent = `Terciario: ${quimicos.terciario}`;
+                    datosExtraFecha.textContent = `Descubierto en: ${anyoDescubierto} d.c por ${descubridor}`;
+
+                    infoExtra.replaceChildren(datosExtraPrincipal,datosExtraSecundario,datosExtraTerciario,datosExtraFecha);
+                    abierto = true;
+                    cuerpoAbierto = cuerpoCeleste;
+                }
+            });
+        }
+    });
+}
+
+mostrarConstelacion(constelacionesData);
 
 let indiceActual = 0;
+
+constelacionesData.forEach((constelacion, index) => {
+    constelacion.elementoDOM.style.display = (index === indiceActual) ? "" : "none";
+});
+
 if (constelacionesData.length > 0) {
     renderizarConstelacion(constelacionesData[indiceActual]);
 }
 
+//inventario de constelaciones completadas
 function obtenerRutaImagen(datos, id) {
     if (datos.nombre) {
         const nombreArchivo = datos.nombre
@@ -767,8 +784,12 @@ document.addEventListener("DOMContentLoaded", cargarInventario);
 
 const raiz = document.querySelector('#lista-constelaciones');
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-const sesionId = raiz?.dataset.sesion;
+
+let sesionId = raiz?.dataset.sesion || null;
+const juegoId = Number(raiz?.dataset.juegoId || 4);
+const urlIniciar = raiz?.dataset.sesionIniciar;
 const urlAviso = raiz?.dataset.sesionAviso;
+
 
 function enviarAvisoSesion() {
     if (!sesionId || !urlAviso) {
@@ -776,7 +797,7 @@ function enviarAvisoSesion() {
         return;
     }
 
-    fetch(urlAviso.replace('__ID__', sesionId), {
+    return fetch(urlAviso.replace('__ID__', sesionId), {
         method: 'PATCH',
         headers: {
             'Content-Type': 'application/json',
@@ -794,13 +815,75 @@ function enviarAvisoSesion() {
     }).catch((err) => console.error('Error guardando sesión:', err));
 }
 
-if (sesionId) {
-    setInterval(() => {
-        if (!document.hidden) enviarAvisoSesion();
-    }, 60000);
+async function iniciarSesionNivel(nivelId) {
+    if (!urlIniciar) {
+        console.warn('Falta data-sesion-iniciar en #lista-constelaciones');
+        return;
+    }
 
-    addEventListener('pagehide', enviarAvisoSesion);
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) enviarAvisoSesion();
-    });
+    try {
+        const res = await fetch(urlIniciar, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                id_juego: juegoId,
+                id_nivel: nivelId ? Number(nivelId) : null,
+            }),
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        sesionId = data.id;
+        if (raiz) raiz.dataset.sesion = sesionId;
+
+        // Reiniciamos contadores para el nuevo nivel
+        intentos = 0;
+        errores = 0;
+        ayudas = 0;
+        completada = false;
+    } catch (err) {
+        console.error('Error iniciando sesión para el siguiente nivel:', err);
+    }
 }
+
+setInterval(() => {
+    if (sesionId && !document.hidden) enviarAvisoSesion();
+}, 60000);
+
+addEventListener('pagehide', () => {
+    if (sesionId) enviarAvisoSesion();
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (sesionId && document.hidden) enviarAvisoSesion();
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const botonJugar = document.getElementById('jugar');
+    const botonInventario = document.getElementById('inventario');
+
+    if (!botonJugar || !botonInventario) return;
+
+    const rutaActual = window.location.pathname.replace(/\/+$/, ''); // limpia barra final si la hay
+    const enInventario = rutaActual.endsWith('/inventario');
+    const botonActivo = enInventario ? botonInventario : botonJugar;
+
+    botonActivo.classList.add('on');
+    botonActivo.disabled = true;
+
+    [botonJugar, botonInventario].forEach(boton => {
+        boton.addEventListener('click', () => {
+            if (boton.dataset.url) {
+                botonJugar.disabled = true;
+                botonInventario.disabled = true;
+                window.location.href = boton.dataset.url;
+            }
+        });
+    });
+});
