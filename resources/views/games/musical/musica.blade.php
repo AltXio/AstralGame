@@ -73,6 +73,37 @@
 
     </main>
 
+    <!-- PLANTILLA 1: Tarjeta de Planeta (Barra lateral izquierda) -->
+<template id="tpl-planet-card">
+    <div class="ocarina-planet-card flex items-center justify-between gap-3" draggable="true">
+        <div class="ocarina-preview-sphere"></div>
+        <div class="flex-1">
+            <div class="flex justify-between items-center mb-0.5">
+                <strong class="planet-name font-display text-[#d3dbea] text-xs sm:text-sm"></strong>
+                <span class="planet-badge px-1.5 py-0.5 rounded text-[8px] font-bold uppercase border"></span>
+            </div>
+            <div class="planet-note text-[10px] font-semibold text-[#6f9bff]"></div>
+        </div>
+        <button class="btn-play-card w-6 h-6 rounded-full bg-[#6f9bff] text-[#070a22] flex items-center justify-center text-[10px] font-bold hover:bg-white transition-colors cursor-pointer" type="button" title="Escuchar nota">▶</button>
+    </div>
+</template>
+
+<!-- PLANTILLA 2: Tarjeta de Melodía Guardada (Barra lateral derecha) -->
+<template id="tpl-melody-card">
+    <div class="ocarina-planet-card flex items-center justify-between gap-2 !cursor-pointer" title="Haz clic para cargar esta melodía en el sistema solar">
+        <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="melody-id px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#6f9bff]/20 text-[#6f9bff] border border-[#6f9bff]/40"></span>
+                <strong class="melody-name font-display text-[#d3dbea] text-xs sm:text-sm truncate"></strong>
+            </div>
+            <div class="melody-count text-[10px] text-[#93a0bd]"></div>
+        </div>
+        <button class="w-6 h-6 rounded-full bg-[#8fcf8a] text-[#070a22] flex items-center justify-center text-[10px] font-bold hover:bg-white transition-colors cursor-pointer shrink-0" type="button" title="Cargar melodía">
+            ▶
+        </button>
+    </div>
+</template>
+
     <!-- Puente de datos desde Laravel hacia resources/js/ocarina-game.js -->
     <script>
         window.OCARINA_DATA = {

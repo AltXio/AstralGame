@@ -210,39 +210,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderPlacedPlanets() {
-        const oldPlanets = solarSystem.querySelectorAll('.placed-planet');
-        oldPlanets.forEach(el => el.remove());
+    const oldPlanets = solarSystem.querySelectorAll('.placed-planet');
+    oldPlanets.forEach(el => el.remove());
 
-        const center = solarSystem.clientWidth / 2;
+    const center = solarSystem.clientWidth / 2;
 
-        placedPlanets.forEach(item => {
-            const r = orbitRadii[item.orbitIndex];
-            if (!r || !item.planeta) return;
+    placedPlanets.forEach(item => {
+        const r = orbitRadii[item.orbitIndex];
+        if (!r || !item.planeta) return;
 
-            const x = center + r * Math.cos(item.angle);
-            const y = center + r * Math.sin(item.angle);
-            const dominante = obtenerDominante(item.planeta);
-            const color = getColorDominante(dominante);
-            const size = item.planeta.radio || 30;
+        const x = center + r * Math.cos(item.angle);
+        const y = center + r * Math.sin(item.angle);
+        const dominante = obtenerDominante(item.planeta);
+        const color = getColorDominante(dominante);
+        const size = item.planeta.radio || 30;
 
-            const planetEl = document.createElement('div');
-            planetEl.className = 'placed-planet';
-            planetEl.style.width = `${size}px`;
-            planetEl.style.height = `${size}px`;
-            planetEl.style.left = `${x}px`;
-            planetEl.style.top = `${y}px`;
-            planetEl.style.background = `radial-gradient(circle at 35% 35%, #ffffff, ${color} 40%, #070a22)`;
-            planetEl.style.boxShadow = `0 0 12px ${color}`;
-            planetEl.title = 'Doble clic para quitar de la órbita';
+        const planetEl = document.createElement('div');
+        planetEl.className = 'placed-planet';
+        planetEl.style.width = `${size}px`;
+        planetEl.style.height = `${size}px`;
+        planetEl.style.left = `${x}px`;
+        planetEl.style.top = `${y}px`;
+        planetEl.style.background = `radial-gradient(circle at 35% 35%, #ffffff, ${color} 40%, #070a22)`;
+        planetEl.style.boxShadow = `0 0 12px ${color}`;
+        planetEl.title = 'Doble clic para quitar de la órbita';
 
-            planetEl.innerHTML = `<span class="placed-planet-label">${item.planeta.nombre}</span>`;
+        const label = document.createElement('span');
+        label.className = 'placed-planet-label';
+        label.textContent = item.planeta.nombre;
+        planetEl.appendChild(label);
 
-            planetEl.addEventListener('dblclick', () => {
-                placedPlanets = placedPlanets.filter(p => p.instanceId !== item.instanceId);
-                renderPlacedPlanets();
-            });
+        planetEl.addEventListener('dblclick', () => {
+            placedPlanets = placedPlanets.filter(p => p.instanceId !== item.instanceId);
+            renderPlacedPlanets();
+        });
 
-            solarSystem.appendChild(planetEl);
+        solarSystem.appendChild(planetEl);
         });
     }
 
@@ -449,39 +452,42 @@ document.addEventListener('DOMContentLoaded', () => {
     // Renderizar barra lateral izquierda con los planetas del usuario desde la BD
     function renderSidebar() {
         const listContainer = document.getElementById('planet-list');
-        if (!listContainer) return;
+        const template = document.getElementById('tpl-planet-card');
+        if (!listContainer || !template) return;
 
         listContainer.innerHTML = '';
 
         if (planetasDisponibles.length === 0) {
-            listContainer.innerHTML = `<p class="text-xs text-[#93a0bd] italic">No tienes planetas creados aún.</p>`;
+            const emptyMsg = document.createElement('p');
+            emptyMsg.className = 'text-xs text-[#93a0bd] italic';
+            emptyMsg.textContent = 'No tienes planetas creados aún.';
+            listContainer.appendChild(emptyMsg);
             return;
         }
 
         planetasDisponibles.forEach(planeta => {
-            const card = document.createElement('div');
-            card.className = 'ocarina-planet-card flex items-center justify-between gap-3';
-            card.setAttribute('draggable', 'true');
+            // Clonamos la plantilla HTML desde Blade
+            const clone = template.content.cloneNode(true);
+            const card = clone.querySelector('.ocarina-planet-card');
             card.dataset.id = String(planeta.id);
 
             const dominante = obtenerDominante(planeta);
             const colorDominante = getColorDominante(dominante);
             const ocarinaData = getAcordOcarinaPlaneta(planeta);
 
-            card.innerHTML = `
-                <div class="ocarina-preview-sphere" style="--glow-color: ${colorDominante};"></div>
-                <div class="flex-1">
-                    <div class="flex justify-between items-center mb-0.5">
-                        <strong class="font-display text-[#d3dbea] text-xs sm:text-sm">${planeta.nombre}</strong>
-                        <span class="px-1.5 py-0.5 rounded text-[8px] font-bold uppercase border" style="color: ${colorDominante}; border-color: ${colorDominante}; background-color: ${colorDominante}20;">
-                            ${dominante}
-                        </span>
-                    </div>
-                    <div class="text-[10px] font-semibold text-[#6f9bff]">Nota: ${ocarinaData.noteLabel}</div>
-                </div>
-                <button class="btn-play-card w-6 h-6 rounded-full bg-[#6f9bff] text-[#070a22] flex items-center justify-center text-[10px] font-bold hover:bg-white transition-colors cursor-pointer" type="button" title="Escuchar nota">▶</button>
-            `;
+            // Rellenamos los datos de forma segura
+            card.querySelector('.ocarina-preview-sphere').style.setProperty('--glow-color', colorDominante);
+            card.querySelector('.planet-name').textContent = planeta.nombre;
 
+            const badge = card.querySelector('.planet-badge');
+            badge.textContent = dominante;
+            badge.style.color = colorDominante;
+            badge.style.borderColor = colorDominante;
+            badge.style.backgroundColor = `${colorDominante}20`;
+
+            card.querySelector('.planet-note').textContent = `Nota: ${ocarinaData.noteLabel}`;
+
+            // Eventos con addEventListener
             card.querySelector('.btn-play-card').addEventListener('click', (e) => {
                 e.stopPropagation();
                 tocarOcarinaSound(ocarinaData.freqs, 0.65);
@@ -491,50 +497,45 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.dataTransfer.setData('text/plain', String(planeta.id));
             });
 
-            listContainer.appendChild(card);
+            listContainer.appendChild(clone);
         });
     }
 
     // Renderizar barra lateral derecha con las melodías guardadas (ID + Nombre)
     function renderMelodySidebar() {
         const melodyList = document.getElementById('melody-list');
-        if (!melodyList) return;
+        const template = document.getElementById('tpl-melody-card');
+        if (!melodyList || !template) return;
 
         melodyList.innerHTML = '';
 
         if (melodiasBD.length === 0) {
-            melodyList.innerHTML = `<p class="text-xs text-[#93a0bd] italic">No tienes melodías guardadas aún.</p>`;
+            const emptyMsg = document.createElement('p');
+            emptyMsg.className = 'text-xs text-[#93a0bd] italic';
+            emptyMsg.textContent = 'No tienes melodías guardadas aún.';
+            melodyList.appendChild(emptyMsg);
             return;
         }
 
         melodiasBD.forEach(melodia => {
+            const clone = template.content.cloneNode(true);
+            const card = clone.querySelector('.ocarina-planet-card');
             const isSelected = melodia.id === melodiaActivaId;
             const totalPlanetas = melodia.orbitas ? melodia.orbitas.length : 0;
 
-            const card = document.createElement('div');
-            card.className = `ocarina-planet-card flex items-center justify-between gap-2 !cursor-pointer ${isSelected ? '!border-[#8fcf8a] !bg-[#8fcf8a]/10' : ''}`;
-            card.title = 'Haz clic para cargar esta melodía en el sistema solar';
+            if (isSelected) {
+                card.classList.add('!border-[#8fcf8a]', '!bg-[#8fcf8a]/10');
+            }
 
-            card.innerHTML = `
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-1.5 mb-0.5">
-                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#6f9bff]/20 text-[#6f9bff] border border-[#6f9bff]/40">
-                            #${melodia.id}
-                        </span>
-                        <strong class="font-display text-[#d3dbea] text-xs sm:text-sm truncate">${melodia.nombre}</strong>
-                    </div>
-                    <div class="text-[10px] text-[#93a0bd]">${totalPlanetas} planeta(s) en órbita</div>
-                </div>
-                <button class="w-6 h-6 rounded-full bg-[#8fcf8a] text-[#070a22] flex items-center justify-center text-[10px] font-bold hover:bg-white transition-colors cursor-pointer shrink-0" type="button" title="Cargar melodía">
-                    ▶
-                </button>
-            `;
+            card.querySelector('.melody-id').textContent = `#${melodia.id}`;
+            card.querySelector('.melody-name').textContent = melodia.nombre;
+            card.querySelector('.melody-count').textContent = `${totalPlanetas} planeta(s) en órbita`;
 
             card.addEventListener('click', () => {
                 cargarMelodia(melodia);
             });
 
-            melodyList.appendChild(card);
+            melodyList.appendChild(clone);
         });
     }
 
