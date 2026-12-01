@@ -604,7 +604,9 @@ async function iniciarSesionJuego() {
 function actualizarSesion(completada = false, puntuacion = null, useBeacon = false) {
     if (!sesionActualId || !window.SESION_CONFIG) return;
 
-    const url = `${window.SESION_CONFIG.urlFinalizarBase}/${sesionActualId}/finalizar`;
+    // La ruta en web.php es PATCH /sesiones/{sesion} (sin /finalizar)
+    const url = `${window.SESION_CONFIG.urlFinalizarBase}/${sesionActualId}`;
+    
     const payload = {
         intentos: intentosJuego,
         errores: erroresJuego,
@@ -616,10 +618,12 @@ function actualizarSesion(completada = false, puntuacion = null, useBeacon = fal
         payload.puntuacion = puntuacion;
     }
 
-    // Si el usuario cierra la pestaña o navega fuera, sendBeacon garantiza el envío
+    // Si el usuario cierra la pestaña o navega fuera, sendBeacon solo permite POST,
+    // así que enviamos _method = 'PATCH' para que Laravel lo reconozca
     if (useBeacon && navigator.sendBeacon) {
         const formData = new FormData();
         formData.append('_token', window.SESION_CONFIG.csrfToken);
+        formData.append('_method', 'PATCH');
         Object.entries(payload).forEach(([key, value]) => {
             if (value !== null) {
                 formData.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : value);
@@ -630,7 +634,7 @@ function actualizarSesion(completada = false, puntuacion = null, useBeacon = fal
     }
 
     fetch(url, {
-        method: 'POST',
+        method: 'PATCH',
         headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',

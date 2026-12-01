@@ -113,11 +113,11 @@
             csrfToken: "{{ csrf_token() }}"
         };
     </script>
-    <script>
+   <script>
         window.SESION_CONFIG = {
-            idJuego: 2,
             urlIniciar: "{{ route('sesiones.iniciar') }}",
             urlFinalizarBase: "{{ url('/sesiones') }}",
+            idJuego: 2,
             csrfToken: "{{ csrf_token() }}"
         };
     </script>
