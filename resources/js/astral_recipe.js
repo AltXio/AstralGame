@@ -120,11 +120,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const receta = recetas[indice];
         const idSignoReceta = Number(receta.id_signo);
 
-        const signoCompleto =
-            signos.find((s) => Number(s.id ?? s.id_signo) === idSignoReceta) ||
-            receta.signo;
-        const elementoNombre =
-            signoCompleto?.elemento_alquimico?.nombre || "Aire";
+        const signoCompleto = signos.find(
+            (s) => Number(s.id ?? s.id_signo) === idSignoReceta,
+        );
+        const elementoNombre = signoCompleto?.elemento_alquimico?.nombre;
 
         // Actualitzar textos
         if (elTitulo) elTitulo.textContent = receta.titulo;
@@ -195,22 +194,29 @@ document.addEventListener("DOMContentLoaded", () => {
                 estilosElemento[elemNombre] ||
                 "border-indigo-400 from-indigo-500/20 to-indigo-900/20";
 
+            // createElement: cartes
             const card = document.createElement("div");
             card.draggable = true;
             card.dataset.signoId = idActual;
             card.className = `w-32 h-44 rounded-2xl border ${colorClasses} bg-gradient-to-b flex flex-col items-center ${esNivelMaestro ? "justify-center gap-4" : "justify-between"} p-4 cursor-grab active:cursor-grabbing hover:-translate-y-2 transition select-none`;
+            const img = document.createElement("img");
+            img.src = `${assetUrl}images/signos/${signo.nombre}.svg`;
+            img.alt = signo.nombre;
+            img.className =
+                "w-14 h-14 object-contain pointer-events-none brightness-0 invert";
+            const spanNombre = document.createElement("span");
+            spanNombre.className = "pointer-events-none font-medium";
+            spanNombre.textContent = signo.nombre;
+            card.append(img, spanNombre);
 
-            const metalHTML = esNivelMaestro
-                ? ""
-                : `<span class="text-xs text-slate-300 pointer-events-none">${signo.simbolo_metal || ""} ${signo.nombre_metal || ""}</span>`;
-
-            card.innerHTML = `
-                <img src="${assetUrl}images/signos/${signo.nombre}.svg" 
-                    alt="${signo.nombre}" 
-                    class="w-14 h-14 object-contain pointer-events-none brightness-0 invert">
-                <span class="pointer-events-none font-medium">${signo.nombre}</span>
-                ${metalHTML}
-            `;
+            //Afegir metall si no és el nivell maestro
+            if (!esNivelMaestro) {
+                const spanMetal = document.createElement("span");
+                spanMetal.className =
+                    "text-xs text-slate-300 pointer-events-none";
+                spanMetal.textContent = `${signo.simbolo_metal || ""} ${signo.nombre_metal || ""}`;
+                card.append(spanMetal);
+            }
 
             // Events d'arrossegar
             card.addEventListener("dragstart", (e) => {
@@ -276,7 +282,11 @@ document.addEventListener("DOMContentLoaded", () => {
             guardarReceta(recetaActual.id);
 
             elDropZone.classList.add("border-emerald-400", "bg-emerald-500/20");
-            elDropText.innerHTML = `<span class="text-emerald-300 font-semibold">¡Correcto!</span>`;
+            elDropText.textContent = "";
+            const spanOk = document.createElement("span");
+            spanOk.className = "text-emerald-300 font-semibold";
+            spanOk.textContent = "¡Correcto!";
+            elDropText.append(spanOk);
 
             setTimeout(() => {
                 indiceRecetaActual++;
@@ -289,7 +299,11 @@ document.addEventListener("DOMContentLoaded", () => {
             if (elScore) elScore.textContent = puntuacion;
 
             elDropZone.classList.add("border-red-500", "animate-bounce");
-            elDropText.innerHTML = `<span class="text-red-400">Elementos inestables... -10</span>`;
+            elDropText.textContent = "";
+            const spanNotOk = document.createElement("span");
+            spanNotOk.className = "text-red-400 font-semibold";
+            spanNotOk.textContent = "Elementos inestables... -10";
+            elDropText.append(spanNotOk);
 
             setTimeout(() => {
                 elDropZone.classList.remove("border-red-500", "animate-bounce");
