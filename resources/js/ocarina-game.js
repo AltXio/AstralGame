@@ -316,13 +316,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const melodiaCargada = melodiasBD.find(m => m.id === melodiaActivaId);
+        const crearComoNueva = !melodiaCargada || melodiaCargada.nombre.trim().toLowerCase() !== nombreMelodia.toLowerCase();
+
         const btn = document.getElementById('btnSaveSystem');
         const originalText = btn.textContent;
         btn.textContent = 'Guardando...';
         btn.disabled = true;
 
         const payload = {
-            id_melodia: melodiaActivaId,
+            id_melodia: crearComoNueva ? null : melodiaActivaId, // <-- Si cambiaste el nombre, envía null y crea una nueva
             nombre_melodia: nombreMelodia,
             orbitas: placedPlanets.map(item => ({
                 id_planeta_creado: item.planeta.id,
@@ -330,7 +333,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 angulo: item.angle
             }))
         };
-
         try {
             const response = await fetch(saveUrl, {
                 method: 'POST',
