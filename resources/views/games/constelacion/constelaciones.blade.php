@@ -50,19 +50,21 @@
                     <div class="layout play">
                         <section class="panel">
                             <div class="sub">
-                                @if ($constelacion->nivel)
-                                    <div class="texto" data-id="{{ $constelacion->nivel->id }}"
-                                        data-nombre="{{ $constelacion->nivel->nombre }}">
-                                        <h2> Nivel {{ $index + 1 }} - {{ $constelacion->nivel->nombre }}</h2>
-                                    </div>
-                                @endif
-
+                                <div class="final-victoria">
+                                    @if ($constelacion->nivel)
+                                        <div class="texto" data-id="{{ $constelacion->nivel->id }}"
+                                            data-nombre="{{ $constelacion->nivel->nombre }}">
+                                            <h2> Nivel {{ $index + 1 }} - {{ $constelacion->nivel->nombre }}</h2>
+                                        </div>
+                                    @endif
+                                </div>
                                 <div class="final-victoria">
                                     <span class="texto"> Toca un punto del cielo para recibir una pista y elige el
                                         cuerpo
                                         celeste que encaja.
                                     </span>
                                 </div>
+                                <div class="fb"></div>
                             </div>
 
                             <div class="small ins"></div>
@@ -72,11 +74,10 @@
                                 <button type="button" class="primary next" disabled>Siguiente →</button>
                             </div>
 
-                            <div class="fb"></div>
                         </section>
+                        <div class="final-victoria">
+                            <aside class="panel">
 
-                        <aside class="panel">
-                            <div class="final-victoria">
                                 <h2>Elementos Alquimicos</h2>
 
                                 <div class="elementos">
@@ -90,41 +91,43 @@
 
                                     </div>
                                 </div>
-                            </div>
 
-                            <h2>Cuerpos Celestes</h2>
-                            <div class="final-victoria">
-                                <div class="texto-victoria">
-                                    Cada estrella tiene un mensaje: haz clic para ver su mensaje (otro clic lo oculta) y
-                                    arrástrala al punto que coincida con la pista.
-                                </div>
-                            </div>
-                            <div class="cuerpos_celestes">
-                                @foreach ($constelacion->cuerposCelestes as $cuerpo)
-                                    <div class="card_cuerpo_celeste">
-                                        <div class="cuerpo_celeste" data-id="{{ $cuerpo->id }}"
-                                            data-temperatura="{{ $cuerpo->temperatura }}"
-                                            data-nombre="{{ $cuerpo->nombre }}"
-                                            data-magnitud="{{ $cuerpo->magnitud }}"
-                                            data-anyodescubierto="{{ $cuerpo->anyo_descubierta }}"
-                                            data-descubridor="{{ $cuerpo->descubridor }}"
-                                            data-declinacion="{{ $cuerpo->declinacion }}"
-                                            data-ascension="{{ $cuerpo->ascension_recta }}"
-                                            data-elementos="{{ json_encode($cuerpo->elementosQuimicos) }}">
 
-                                            <div class="orb"></div>
-                                            <div class="small">
 
-                                            </div>
-                                            <div class="info-extra"></div>
-                                        </div>
+                                <h2>Cuerpos Celestes</h2>
+                                <div class="final-victoria">
+                                    <div class="texto-victoria">
+                                        Cada estrella tiene un mensaje: haz clic para ver su mensaje (otro clic lo
+                                        oculta) y
+                                        arrástrala al punto que coincida con la pista.
                                     </div>
-                                @endforeach
-                            </div>
+                                </div>
+                                <div class="cuerpos_celestes">
+                                    @foreach ($constelacion->cuerposCelestes as $cuerpo)
+                                        <div class="card_cuerpo_celeste">
+                                            <div class="cuerpo_celeste" data-id="{{ $cuerpo->id }}"
+                                                data-temperatura="{{ $cuerpo->temperatura }}"
+                                                data-nombre="{{ $cuerpo->nombre }}"
+                                                data-magnitud="{{ $cuerpo->magnitud }}"
+                                                data-anyodescubierto="{{ $cuerpo->anyo_descubierta }}"
+                                                data-descubridor="{{ $cuerpo->descubridor }}"
+                                                data-declinacion="{{ $cuerpo->declinacion }}"
+                                                data-ascension="{{ $cuerpo->ascension_recta }}"
+                                                data-elementos="{{ json_encode($cuerpo->elementosQuimicos) }}">
 
-                        </aside>
+                                                <div class="orb"></div>
+                                                <div class="small">
+
+                                                </div>
+                                                <div class="info-extra"></div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+
+                            </aside>
+                        </div>
                     </div>
-
                 </div>
             @endforeach
         </div>
