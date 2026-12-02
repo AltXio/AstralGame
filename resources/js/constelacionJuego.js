@@ -1,3 +1,4 @@
+
 const coordenadasConstelacion = [
     {
         nombre: "Orión",
@@ -256,6 +257,8 @@ function dibujarFormaConstelacion(constelacionData) {
         }
 
         // 2. Puntos / estrellas en sus posiciones proyectadas
+          const RADIO_ORBE = 13;       // la mitad de los 26px del .orb
+        const MARGEN_ACIERTO = 8;  
         for (let i = 0; i < cuerpos.length; i++) {
             if (posiciones[i]) {
 
@@ -263,6 +266,7 @@ function dibujarFormaConstelacion(constelacionData) {
                 const x = posiciones[i].x;
                 const y = posiciones[i].y;
                 const tamano = radio(cuerpo.magnitud);
+                const radioHueco = Math.max(tamano, RADIO_ORBE) + 6;
 
                 // Dibujamos las estrellas secundarias fijas como punto
                 if (!cuerpo.esPrincipal) {
@@ -279,7 +283,11 @@ function dibujarFormaConstelacion(constelacionData) {
                         svg += '<text x="' + (x + tamano + 10) + '" y="' + (y + 3) + '" fill="#e8ecff" font-size="12">'
                             + (cuerpo.nombre || "") + '</text>';
                     } else {
-                        svg += '<circle class="hueco" cx="' + x + '" cy="' + y + '" r="' + (tamano + 8) + '"'
+                        // Zona invisible más grande: también acepta el orbe si llega solo a medias
+                        svg += '<circle cx="' + x + '" cy="' + y + '" r="' + (radioHueco + MARGEN_ACIERTO) + '"'
+                            + ' fill="transparent" stroke="none" pointer-events="all"/>';
+                        // Círculo punteado visible
+                        svg += '<circle class="hueco" cx="' + x + '" cy="' + y + '" r="' + radioHueco + '"'
                             + ' fill="transparent" stroke="#aab8e8" stroke-dasharray="3 3"/>';
                         svg += '<circle cx="' + x + '" cy="' + y + '" r="2.5" fill="#aab8e8"/>';
                     }
@@ -488,20 +496,6 @@ function renderizarConstelacion(constelacionData) {
                         if (gano) {
                             completada = true;
                             enviarAvisoSesion();
-                            constelacionData.cuerposCelestes.forEach((cuerpo, i) => {
-                                if (cuerpo.elementoDOM) {
-
-                                    const tarjetaCuerpo = cuerpo.elementoDOM.closest(".card_cuerpo_celeste") || cuerpo.elementoDOM;
-                                    const pertenece = Boolean(cuerpo.esPrincipal) || Boolean(constelacionData.colocadas[i]);
-
-                                    if (pertenece) {
-                                        tarjetaCuerpo.style.display = "";
-                                        tarjetaCuerpo.draggable = false; // Evita volver a arrastrarlas al consultar su info
-                                    } else {
-                                        tarjetaCuerpo.style.display = "none";
-                                    }
-                                }
-                            });
                         }
 
                     } else if (cardDibujoCuerpoCeleste) {
@@ -627,14 +621,34 @@ function mostrarConstelacion(constelacionesData) {
                 });
 
                 if (esPrincipal) {
-                    cardCuerpoCeleste.draggable = true;
+                    const orb = cuerpoCeleste.querySelector('.orb');
 
-                    //al crear el la card de cuepos celestes ya le paso la id , como data transfer solo recibe texto ps se pasa a string 
-                    cardCuerpoCeleste.ondragstart = function (e) {
+                    // La card ya no se arrastra; solo el orbe
+                    cardCuerpoCeleste.draggable = false;
+                    orb.draggable = true;
+
+                    orb.ondragstart = function (e) {
                         e.dataTransfer.setData("text/plain", String(indicePosicion));
+                        e.dataTransfer.effectAllowed = "move";
+
+                        // Imagen fantasma: una copia del orbe, fuera de pantalla
+                        const fantasma = orb.cloneNode(true);
+                        fantasma.style.position = 'fixed';
+                        fantasma.style.top = '-100px';
+                        fantasma.style.left = '-100px';
+                        fantasma.style.width = '26px';    // fuera de la card el .orb pierde su ancho
+                        fantasma.style.height = '26px';
+                        document.body.appendChild(fantasma);
+                        e.dataTransfer.setDragImage(fantasma, 13, 13);
+                        setTimeout(function () { fantasma.remove(); }, 0);
+
+                        cardCuerpoCeleste.classList.add('arrastrando');
                     };
 
-                    const orb = cuerpoCeleste.querySelector('.orb');
+                    orb.ondragend = function () {
+                        cardCuerpoCeleste.classList.remove('arrastrando');
+                    };
+
                     const temperaturaColor = colorCuerpoCeleste(temperatura);
                     orb.style.setProperty('--c', temperaturaColor);
 
@@ -703,7 +717,7 @@ function mostrarConstelacion(constelacionesData) {
                     datosExtraTerciario.textContent = `Terciario: ${quimicos.terciario}`;
                     datosExtraFecha.textContent = `Descubierto en: ${anyoDescubierto} d.c por ${descubridor}`;
 
-                    infoExtra.replaceChildren(datosExtraPrincipal,datosExtraSecundario,datosExtraTerciario,datosExtraFecha);
+                    infoExtra.replaceChildren(datosExtraPrincipal, datosExtraSecundario, datosExtraTerciario, datosExtraFecha);
                     abierto = true;
                     cuerpoAbierto = cuerpoCeleste;
                 }
@@ -749,35 +763,39 @@ function obtenerRutaImagen(datos, id) {
 
 function cargarInventario() {
     const lista = document.getElementById("lista");
-    if (!lista) return;
 
-    const guardadas = JSON.parse(localStorage.getItem(CLAVE_GUARDADO)) || {};
-    const idsCompletados = Object.keys(guardadas);
+    if (lista) {
+        let guardadas = {};
+        try {
+            guardadas = JSON.parse(localStorage.getItem(CLAVE_GUARDADO)) || {};
+        } catch (error) {
+            console.error("Error al leer el inventario:", error);
+        }
 
-    lista.innerHTML = "";
+        lista.innerHTML = "";
 
-    idsCompletados.forEach((id) => {
-        const datos = guardadas[id];
-        const rutaImagen = obtenerRutaImagen(datos, id);
+        Object.keys(guardadas).forEach((id) => {
+            const datos = guardadas[id];
+            const nombre = datos.nombre || "Constelación " + id;
 
-        const card = document.createElement("div");
-        card.className = "panel inv-card";
-        card.style.cursor = "pointer";
+            const titulo = document.createElement("h3");
+            titulo.textContent = nombre;
 
-        card.innerHTML = `
-            <h3>${datos.nombre || "Constelación " + id}</h3>
-            <div class="inv-imagen" hidden>
-                <img src="${rutaImagen}" alt="${datos.nombre || id}">
-            </div>
-        `;
+            const imagen = document.createElement("img");
+            imagen.src = obtenerRutaImagen(datos, id);
+            imagen.alt = nombre;
 
-        const contenedorImg = card.querySelector(".inv-imagen");
-        card.onclick = function () {
-            contenedorImg.hidden = !contenedorImg.hidden;
-        };
+            const contenedorImg = document.createElement("div");
+            contenedorImg.className = "inv-imagen";
+            contenedorImg.appendChild(imagen);
 
-        lista.appendChild(card);
-    });
+            const card = document.createElement("div");
+            card.className = "panel inv-card";
+            card.append(titulo, contenedorImg);
+
+            lista.appendChild(card);
+        });
+    }
 }
 
 document.addEventListener("DOMContentLoaded", cargarInventario);
@@ -886,4 +904,35 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+});
+
+// Autoscroll dentro de la caja de cuerpos celestes mientras se arrastra una card
+const ZONA_SCROLL = 60;       // px desde el borde de la caja donde empieza a desplazarse
+const VELOCIDAD_SCROLL = 12;  // px por cada evento dragover
+
+let cajaArrastre = null;
+
+document.addEventListener('dragstart', function (e) {
+    const tarjeta = e.target.closest ? e.target.closest('.card_cuerpo_celeste') : null;
+    cajaArrastre = tarjeta ? tarjeta.closest('.cuerpos_celestes') : null;   // <- la línea cambiada
+});
+
+document.addEventListener('dragend', function () {
+    cajaArrastre = null;
+});
+
+document.addEventListener('dragover', function (e) {
+    if (cajaArrastre) {
+        const caja = cajaArrastre.getBoundingClientRect();
+        const dentro = e.clientX >= caja.left && e.clientX <= caja.right
+            && e.clientY >= caja.top && e.clientY <= caja.bottom;
+
+        if (dentro) {
+            if (e.clientY < caja.top + ZONA_SCROLL) {
+                cajaArrastre.scrollTop -= VELOCIDAD_SCROLL;
+            } else if (e.clientY > caja.bottom - ZONA_SCROLL) {
+                cajaArrastre.scrollTop += VELOCIDAD_SCROLL;
+            }
+        }
+    }
 });

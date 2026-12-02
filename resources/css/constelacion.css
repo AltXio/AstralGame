@@ -135,7 +135,7 @@ button:focus-visible,
 }
 
 .piece {
-    cursor: grab;
+    cursor: pointer;
 }
 
 .piece.arrastrando {
@@ -178,8 +178,27 @@ button:disabled {
     gap: 16px
 }
 
-.panel {
+.constelacion-item[data-completada="true"] .layout {
+    grid-template-columns: minmax(0, 720px);
+    justify-content: center;
+}
 
+.constelacion-item[data-completada="true"] .top {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.constelacion-item[data-completada="true"] .top .small {
+    margin: 10px 0;
+}
+
+.constelacion-item[data-completada="true"] .top .texto {
+    display: block;
+    text-align: justify;
+}
+
+.panel {
     border: 2px solid #cbced8;
     border-radius: 14px;
     padding: 16px;
@@ -332,6 +351,16 @@ h3 {
     align-items: start;
     margin-top: 10px;
     margin-bottom: 10px;
+
+    /* Solo se ven 2 filas (4 cards); el resto con scroll */
+    max-height: 375px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+
+    /* Barra discreta, acorde al tema oscuro */
+    scrollbar-width: thin;
+    scrollbar-color: #59618a transparent;
 }
 
 .cuerpo_celeste {
@@ -421,7 +450,22 @@ h3 {
     border-radius: 50%;
     color: var(--c);
     background: radial-gradient(circle at 35% 30%, #fff8, transparent 40%), currentColor;
-    box-shadow: 0 0 10px currentColor
+    box-shadow: 0 0 10px currentColor;
+    cursor: grab;
+}
+
+#lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.inv-card {
+    text-align: center;
+}
+
+.orb:active {
+    cursor: grabbing;
 }
 
 .piece strong {
