@@ -51,4 +51,48 @@ return [
         'neptuno' => ['tinte' => '#4a5be8', 'capa' => 'atmósfera', 'orbita' => ['d' => 93, 'tam' => 8, 'periodo' => 140, 'fase' => .55],
             'glifo' => '<path d="M24 12v18c0 16 12 24 26 24s26-8 26-24V12M50 8v82M36 74h28"/><path d="M16 22L24 12L32 22M68 22L76 12L84 22"/>'],
     ],
+
+    /*
+     * Guía del jugador. En los textos, :max, :umbral y :habitable se sustituyen por los valores
+     * de arriba (partes máximas de la mezcla, planetas para terminar y % de habitabilidad).
+     */
+    'guia' => [
+        'titulo' => 'Cómo jugar a Astralquimium',
+        'objetivo' => 'Eres un alquimista del espacio. Descubre de qué están hechos los planetas del sistema solar y usa esos elementos para crear tus propios planetas, ¡con condiciones para tener vida!',
+
+        // Instrucciones del modal, en orden
+        'pasos' => [
+            ['titulo' => 'Explora el sistema solar',
+                'texto' => 'Toca el Sol o cualquier planeta. Verás sus cuatro elementos químicos más abundantes.'],
+            ['titulo' => 'Descubre los elementos',
+                'texto' => 'En la ficha del planeta, toca un elemento del círculo para leer qué es y por qué es especial. Cada elemento que tocas se guarda en tu inventario (arriba a la derecha).'],
+            ['titulo' => 'Mezcla en el laboratorio',
+                'texto' => 'Abre la pestaña «Laboratorio». Con los botones + y − añade hasta :max partes de los elementos de tu inventario. Mientras mezclas, mira los indicadores de atmósfera, agua, suelo, temperatura y energía.'],
+            ['titulo' => 'Crea tu planeta',
+                'texto' => 'Escribe un nombre y pulsa «Crear planeta». Será habitable si su habitabilidad llega al :habitable %.'],
+            ['titulo' => 'Desbloquea los demás juegos',
+                'texto' => 'Crea :umbral planetas para completar Astralquimium y abrir los otros juegos.'],
+        ],
+
+        'consejos' => [
+            'El Fuego y el Aire calientan el planeta; el Agua y la Tierra lo enfrían. Busca un equilibrio.',
+            'Para que haya agua líquida necesitas hidrógeno y oxígeno juntos.',
+            'La vida necesita carbono, hidrógeno, oxígeno y nitrógeno.',
+            'Con demasiado hidrógeno y helio no hay suelo sólido: sería un gigante gaseoso.',
+            'Tu inventario empieza vacío en cada partida nueva; los planetas que creas se conservan.',
+        ],
+
+        // Mensajes de la guía interactiva (primera partida), según dónde esté el jugador y qué haya hecho ya
+        'tour' => [
+            'sistema_inicio' => 'Bienvenido, alquimista. Este es el sistema solar. Toca un planeta para ver de qué está hecho.',
+            'sistema_elementos' => 'Entra en un planeta y toca sus elementos para descubrirlos: se guardarán en tu inventario.',
+            'sistema_lab' => '¡Ya tienes elementos! Abre el Laboratorio para mezclarlos y crear tu planeta.',
+            'planeta_inicio' => 'Estos círculos son los elementos químicos del planeta. Toca uno para conocerlo y guardarlo en tu inventario.',
+            'planeta_lab' => '¡Muy bien! Descubre todos los que quieras y, cuando estés listo, abre el Laboratorio.',
+            'lab_vacio' => 'El laboratorio necesita elementos. Vuelve al sistema solar y descubre algunos en los planetas.',
+            'lab_mezclar' => 'Pulsa + para mezclar tus elementos (hasta :max partes). Fíjate en cómo cambian los indicadores.',
+            'lab_crear' => 'Cuando te guste la mezcla, escribe un nombre y pulsa «Crear planeta».',
+            'fin' => '¡Has creado tu primer planeta! Crea :umbral en total para desbloquear los demás juegos. Puedes repasar todo con el botón «Cómo jugar».',
+        ],
+    ],
 ];

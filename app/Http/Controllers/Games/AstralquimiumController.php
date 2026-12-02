@@ -37,6 +37,7 @@ class AstralquimiumController extends Controller
 
         return view('games.astralquimium.index', $vista->sistema(PlanetaOrbita::orderBy('id')->get()) + [
             'sesionId' => $sesion->id,
+            'guia' => $vista->guia($request->user()),
             'inventario' => $vista->inventario($this->inventario($request->user())),
         ]);
     }
@@ -52,6 +53,7 @@ class AstralquimiumController extends Controller
             'ficha' => $vista->ficha($planeta, $inventario->pluck('id')->all()),
             'alquimicos' => $vista->alquimicos(),
             'sesionId' => $sesion->id,
+            'guia' => $vista->guia($request->user()),
             'inventario' => $vista->inventario($inventario),
         ]);
     }
@@ -69,6 +71,7 @@ class AstralquimiumController extends Controller
             'progreso' => $vista->progreso($creados->count()),
             'alquimicos' => $vista->alquimicos(),
             'sesionId' => $sesion->id,
+            'guia' => $vista->guia($user),
             'umbral' => config('astralquimium.umbral_desbloqueo'),
             'maxPartes' => config('astralquimium.max_partes'),
         ]);

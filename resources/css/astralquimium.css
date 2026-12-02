@@ -54,6 +54,17 @@ body:has(.aq)::before {
   .tabs a:hover { color: var(--plata); }
   .tabs a[aria-current="page"] { color: var(--plata); border-bottom-color: var(--azul-linea); }
 
+  .guia-boton {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 14px 4px 6px; font: inherit; font-size: 14px; color: var(--plata);
+    background: rgba(22, 32, 95, .7); border: 1.5px solid rgba(111, 155, 255, .55); border-radius: 999px; cursor: pointer;
+  }
+  .guia-boton:hover { box-shadow: 0 0 14px rgba(111, 155, 255, .45); border-color: var(--azul-linea); }
+  .guia-boton-icono {
+    display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--azul-linea); color: #070a22; font-weight: 600; font-size: 14px;
+  }
+
   .inv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--plata-suave); }
   .inv-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .chip-sym {
@@ -263,4 +274,89 @@ body:has(.aq)::before {
     .slot .body { animation: none; transform: rotate(calc(var(--phase) * -360deg)); }
     .orb:hover { transform: none; }
   }
+}
+
+/* =====================================================
+   Guía del jugador: modal «Cómo jugar», tarjeta de la guía interactiva y resaltado.
+   Van fuera de .aq porque el modal y la tarjeta se colocan en <body>, por encima de la cabecera.
+   ===================================================== */
+.aq-sin-scroll { overflow: hidden; }
+.aq-con-guia main { padding-bottom: 10rem; }
+
+.aq-guia-foco {
+  outline: 2px solid #6f9bff; outline-offset: 6px; border-radius: 12px;
+  animation: aq-pulso 1.6s ease-in-out infinite;
+}
+#stage.aq-guia-foco, #dial.aq-guia-foco { border-radius: 50%; }
+@keyframes aq-pulso {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(111, 155, 255, .55); }
+  50% { box-shadow: 0 0 0 12px rgba(111, 155, 255, 0); }
+}
+
+/* botones de la guía */
+.aq-boton, .aq-boton-suave {
+  padding: 7px 18px; font: inherit; font-size: 14px; font-weight: 500; color: #fff; cursor: pointer;
+  border-radius: 999px;
+}
+.aq-boton { background: #16205f; border: 1.5px solid #d3dbea; }
+.aq-boton:hover { box-shadow: 0 0 16px rgba(111, 155, 255, .5); }
+.aq-boton-suave { background: transparent; border: 1.5px solid rgba(147, 160, 189, .55); color: #d3dbea; }
+.aq-boton-suave:hover { border-color: #d3dbea; }
+.aq-boton:focus-visible, .aq-boton-suave:focus-visible, .aq-modal-x:focus-visible,
+.aq-guia button:focus-visible, .aq-modal-caja:focus-visible { outline: 2px solid #6f9bff; outline-offset: 3px; }
+
+/* tarjeta de la guía interactiva */
+.aq-guia {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90;
+  width: min(92vw, 30rem); padding: 14px 16px;
+  font-family: "Jost", "Segoe UI", system-ui, sans-serif; color: #e6ebf7;
+  background: #10153f; border: 1.5px solid #6f9bff; border-radius: 16px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .55), 0 0 22px rgba(111, 155, 255, .25);
+}
+.aq-guia[hidden] { display: none; }
+.aq-guia-cabecera { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.aq-guia-paso { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6f9bff; }
+.aq-guia-min-btn {
+  width: 26px; height: 26px; padding: 0; line-height: 1; font-size: 18px; color: #d3dbea; cursor: pointer;
+  background: none; border: 1px solid rgba(147, 160, 189, .45); border-radius: 50%;
+}
+.aq-guia-texto { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.aq-guia-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.aq-guia-min { width: auto; padding: 6px 14px; border-radius: 999px; }
+.aq-guia-abrir { padding: 0; font: inherit; font-size: 13px; color: #d3dbea; background: none; border: 0; cursor: pointer; }
+
+/* modal de instrucciones */
+.aq-modal {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px;
+  font-family: "Jost", "Segoe UI", system-ui, sans-serif;
+}
+.aq-modal[hidden] { display: none; }
+.aq-modal-fondo { position: absolute; inset: 0; background: rgba(4, 6, 20, .8); backdrop-filter: blur(3px); }
+.aq-modal-caja {
+  position: relative; width: min(100%, 40rem); max-height: 90vh; overflow-y: auto;
+  padding: 28px clamp(18px, 4vw, 32px) 22px; color: #e6ebf7;
+  background: #0e1238; border: 1px solid rgba(147, 160, 189, .4); border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+}
+.aq-modal-x {
+  position: absolute; top: 12px; right: 14px; width: 34px; height: 34px; padding: 0; line-height: 1;
+  font-size: 24px; color: #d3dbea; cursor: pointer; background: none; border: 1px solid rgba(147, 160, 189, .45); border-radius: 50%;
+}
+.aq-modal-x:hover { border-color: #fff; color: #fff; }
+.aq-modal-caja h2 { margin: 0 40px 8px 0; font-family: "Marcellus", Georgia, serif; font-weight: 400; font-size: clamp(24px, 4vw, 32px); color: #d3dbea; }
+.aq-modal-caja h3 { margin: 20px 0 8px; font-family: "Marcellus", Georgia, serif; font-weight: 400; font-size: 19px; color: #d3dbea; }
+.aq-modal-objetivo { margin: 0; line-height: 1.5; color: #e6ebf7; }
+.aq-modal-pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; display: grid; gap: 12px; }
+.aq-modal-pasos li { position: relative; padding-left: 40px; counter-increment: paso; line-height: 1.45; }
+.aq-modal-pasos li::before {
+  content: counter(paso); position: absolute; left: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center;
+  font-weight: 600; font-size: 14px; color: #070a22; background: #6f9bff; border-radius: 50%;
+}
+.aq-modal-pasos strong { display: block; color: #d3dbea; font-weight: 500; }
+.aq-modal-pasos span { color: #b9c3da; font-size: 15px; }
+.aq-modal-consejos { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; color: #b9c3da; }
+.aq-modal-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aq-guia-foco { animation: none; }
 }

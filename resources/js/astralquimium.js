@@ -1,6 +1,8 @@
 // Lógica del Juego 1 (Astralquimium)
 // Cada vista (sistema, planeta, laboratorio) trae su HTML desde Blade; aquí solo se añade la interacción.
 
+import { iniciarGuia } from './astralquimium-guia';
+
 const raiz = document.querySelector('.aq');
 
 if (raiz) {
@@ -25,6 +27,9 @@ if (raiz) {
         if (!res.ok) throw Object.assign(new Error(datos?.message || 'Error'), { status: res.status });
         return datos;
     }
+
+    // Guía del jugador (modal «Cómo jugar» y guía interactiva de la primera partida)
+    const guia = iniciarGuia(raiz);
 
     const iconoAlq = (k) =>
         `<svg class="alq-icon" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${alquimicos[k]?.svg ?? ''}</svg>`;
@@ -64,6 +69,7 @@ if (raiz) {
 
     /* ---------- vista 2: ficha del planeta ---------- */
     if (raiz.dataset.vista === 'planeta') {
+        guia.hito('planeta');
         const detalle = $('#detail');
         const lista = $('#inv-list');
 
@@ -93,6 +99,8 @@ if (raiz) {
                 <p class="tag" style="--el:${d.color}">${iconoAlq(d.alq)}<span>${esc(d.alqNombre)}</span></p>
                 <p class="why">${esc(d.porque)}</p>
                 ${d.dato ? `<p class="fact">${esc(d.dato)}</p>` : ''}`;
+
+            guia.hito('elemento');
 
             // al seleccionarlo se guarda en el inventario
             try {
@@ -194,6 +202,7 @@ if (raiz) {
                     partes[fila.dataset.id] = (partes[fila.dataset.id] || 0) + 1;
                     $('#msg').textContent = '';
                     cambiar();
+                    guia.hito('mezcla', false);
                 }
                 return;
             }
@@ -231,6 +240,7 @@ if (raiz) {
                     $('#nombre-planeta').value = '';
                     Object.keys(partes).forEach((k) => delete partes[k]);
                     cambiar();
+                    guia.hito('creado');
                 } catch (err) {
                     $('#msg').textContent = err.message || 'No se pudo crear el planeta.';
                     pintarCuentas();
