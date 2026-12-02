@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ElementoQuimico;
 use App\Models\PlanetaCreado;
 use App\Models\PlanetaOrbita;
+use App\Models\Usuario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -121,6 +122,31 @@ class PresentacionAstralquimium
                 'svg' => $alq['svg'] ?? null,
             ];
         })->values();
+    }
+
+    /**
+     * Guía del jugador: instrucciones del modal y mensajes de la guía interactiva.
+     * `nueva` indica que el jugador aún no ha creado ningún planeta (solo a ellos se les muestra la guía sola).
+     */
+    public function guia(Usuario $user): array
+    {
+        $valores = [
+            ':max' => config('astralquimium.max_partes'),
+            ':umbral' => config('astralquimium.umbral_desbloqueo'),
+            ':habitable' => config('astralquimium.umbral_habitable'),
+        ];
+        $sustituir = fn (string $texto) => strtr($texto, $valores);
+        $guia = config('astralquimium.guia');
+
+        return [
+            'titulo' => $guia['titulo'],
+            'objetivo' => $sustituir($guia['objetivo']),
+            'pasos' => array_map(fn ($p) => ['titulo' => $p['titulo'], 'texto' => $sustituir($p['texto'])], $guia['pasos']),
+            'consejos' => array_map($sustituir, $guia['consejos']),
+            'tour' => array_map($sustituir, $guia['tour']),
+            'usuarioId' => $user->id,
+            'nueva' => ! $user->planetasCreados()->exists(),
+        ];
     }
 
     /** Texto de progreso hacia el desbloqueo de los juegos 2 y 3. */
