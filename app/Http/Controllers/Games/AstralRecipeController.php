@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 class AstralRecipeController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Muestra vista princioal del juego con los niveles, signos y recetas de cada nivel.
      */
     public function index(Request $request)
     {
@@ -24,14 +24,14 @@ class AstralRecipeController extends Controller
             'Maestro' => 'Sin pistas de metal en las cartas. ¡Demuestra tu maestría!',
         ];
 
-        $niveles = Nivel::where('id_juego', 3)->get()->map(function ($nivel) use ($descripciones) {
-            $nivel->descripcion =$nivel->descripcion ?? ($descripciones[$nivel->nombre] ?? 'Selecciona este nivel');
-            return $nivel;
-        });
+        $niveles = Nivel::where('id_juego', 3)->get();
+        foreach ($niveles as $nivel) {
+            $nivel->descripcion = $nivel->descripcion ?? ($descripciones[$nivel->nombre] ?? 'Selecciona este nivel');
+        }
 
-        $nivelActualId = $request->query('nivel',$niveles->first()->id ?? 1);
+        $nivelActualId = $request->query('nivel', $niveles->first()->id ?? 1);
 
-        // 1. Carreguem els signes amb el seu element alquímic (Foc, Aigua, Terra, Aire)
+        // Carreguem els signes amb el seu element alquímic (Foc, Aigua, Terra, Aire)
         $signos = Signo::with('elementoAlquimico')->get();
 
         $planetas = [
@@ -44,14 +44,14 @@ class AstralRecipeController extends Controller
             'Saturno' => ['♄', 'Plomo'],
         ];
 
-        foreach ($signos as$signo) {
-            [$simbolo,$nombreMetal] = $planetas[$signo->planeta_regente] ?? ['?', 'Desconocido'];
-            $signo->simbolo_metal =$simbolo;
-            $signo->nombre_metal =$nombreMetal;
+        foreach ($signos as $signo) {
+            [$simbolo, $nombreMetal] = $planetas[$signo->planeta_regente] ?? ['?', 'Desconocido'];
+            $signo->simbolo_metal = $simbolo;
+            $signo->nombre_metal = $nombreMetal;
             $signo->metal = "{$simbolo} {$nombreMetal} / {$signo->planeta_regente}";
         }
 
-        // 2. Carreguem les receptes del nivell seleccionat amb les seves relacions
+        // Carreguem les receptes del nivell seleccionat amb les seves relacions
         $recetas = Receta::with(['signo.elementoAlquimico', 'elementoQuimico'])
             ->where('id_nivel', $nivelActualId)
             ->get();
@@ -59,9 +59,12 @@ class AstralRecipeController extends Controller
         return view('games.astral_recipe.astral', compact('niveles', 'signos', 'recetas', 'nivelActualId'));
     }
 
+    /**
+     * Guardar las recetas completadas por el usuarios 
+     */
     public function completarReceta(Request $request)
     {
-        $data =$request->validate([
+        $data = $request->validate([
             'id_receta' => ['required', 'integer', 'exists:recetas,id'],
             'id_nivel' => ['required', 'integer', Rule::exists('niveles', 'id')->where('id_juego', 3)],
         ]);
@@ -79,19 +82,27 @@ class AstralRecipeController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function guardarResultado(Request $request, Sesion$sesion)
+    /**
+     * Guardar los resultados por la partida de cada usuario
+     */
+    public function guardarResultado(Request $request, Sesion $sesion)
     {
         abort_unless((int) $sesion->id_usuario === (int)$request->user()->id, 403);
         abort_unless((int) $sesion->id_juego === 3, 403);
 
-        $data =$request->validate([
+        $data = $request->validate([
             'puntuacion' => ['required', 'integer', 'min:0'],
             'errores' => ['required', 'integer', 'min:0'],
             'intentos' => ['required', 'integer', 'min:0'],
             'completada' => ['required', 'boolean'],
         ]);
 
-        $sesion->puntuacion = $data['puntuacion'];$sesion->errores = $data['errores'];$sesion->intentos = $data['intentos'];$sesion->completada = $data['completada'];$sesion->duracion_segundos = max(0, now()->timestamp - $sesion->fecha_hora_inicio->timestamp);$sesion->save();
+        $sesion->puntuacion = $data['puntuacion'];
+        $sesion->errores = $data['errores'];
+        $sesion->intentos = $data['intentos'];
+        $sesion->completada = $data['completada'];
+        $sesion->duracion_segundos = max(0, now()->timestamp - $sesion->fecha_hora_inicio->timestamp);
+        $sesion->save();
 
         return response()->noContent();
     }
