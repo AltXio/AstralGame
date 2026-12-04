@@ -59,8 +59,8 @@
                                     @endif
                                 </div>
                                 <div class="final-victoria">
-                                    <span class="texto"> Toca un punto del cielo para recibir una pista y elige el
-                                        cuerpo
+                                    <span class="texto">Arrastra la estrella del cuerpo celeste para encajar en el punto del cielo.
+                                        <br>Toca un punto del cielo para recibir una pista y elige el  cuerpo
                                         celeste que encaja.
                                     </span>
                                 </div>
