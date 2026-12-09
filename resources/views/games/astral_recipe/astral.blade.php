@@ -28,7 +28,7 @@
             </h1>
 
             <!-- Niveles de BDD -->
-            <nav class="flex gap-6 text-sm text-slate-400">
+            <nav class="flex gap-6 text-2x1 text-slate-400">
                 @foreach ($niveles as $nivel)
                     <div class="nivel-item relative">
                         <a href="?nivel={{ $nivel->id }}"
@@ -38,7 +38,7 @@
 
                         <!-- Tooltip en fer hover -->
                         <div
-                            class="nivel-tooltip pointer-events-none absolute left-1/2 top-full z-50 mt-2.5 w-52 -translate-x-1/2 rounded-xl border border-indigo-400/30 bg-slate-950/95 px-3 py-2 text-center text-xs text-slate-200 shadow-[0_0_20px_rgba(0,0,0,0.6)]">
+                            class="nivel-tooltip pointer-events-none absolute left-1/2 top-full z-50 mt-2.5 w-52 -translate-x-1/2 rounded-xl border border-indigo-400/30 bg-slate-950/95 px-3 py-2 text-center text-base text-slate-200 shadow-[0_0_20px_rgba(0,0,0,0.6)]">
                             {{ $nivel->descripcion }}
 
                             <!-- Petita fletxa superior del tooltip -->
@@ -51,13 +51,13 @@
             </nav>
 
             <div class="lg:ml-auto flex items-center gap-4">
-                <span class="text-sm text-slate-400">
+                <span class="text-base text-slate-400">
                     Puntuación:
                     <span id="score" class="text-white font-semibold">0</span>
                 </span>
 
                 <button id="open-guia" type="button"
-                    class="px-4 py-2 rounded-full border border-slate-600 hover:bg-slate-800 transition">
+                    class="px-4 py-2 text-base rounded-full border border-slate-600 hover:bg-slate-800 transition">
                     Guia
                 </button>
             </div>
@@ -118,7 +118,7 @@
                     </div>
                 </div>
 
-                <p class="mt-8 text-sm text-indigo-300/70">Arrastra una carta al círculo central</p>
+                <p class="mt-8 text-base text-indigo-100/70">Arrastra una carta al círculo central</p>
             </section>
 
             <!-- Informació -->
@@ -135,7 +135,7 @@
                 </p>
 
                 <!-- Guia basica permanent -->
-                <p class="text-indigo-300 text-sm mb-6">
+                <p class="text-indigo-200 text-base mb-6">
                     Haz coincidir el color y el metal con una carta.
                 </p>
             </section>
@@ -145,7 +145,7 @@
         <!-- Cartes -->
         <section class="mt-16">
 
-            <h3 class="text-center uppercase tracking-[0.3em] text-slate-400 text-sm mb-8">
+            <h3 class="text-center uppercase tracking-[0.3em] text-indigo-50 text-lg mb-8">
                 Tus cartas
             </h3>
 
