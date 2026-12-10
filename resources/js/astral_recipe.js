@@ -198,23 +198,24 @@ document.addEventListener("DOMContentLoaded", () => {
             const card = document.createElement("div");
             card.draggable = true;
             card.dataset.signoId = idActual;
-            card.className = `w-32 h-44 rounded-2xl border ${colorClasses} bg-gradient-to-b flex flex-col items-center ${esNivelMaestro ? "justify-center gap-4" : "justify-between"} p-4 cursor-grab active:cursor-grabbing hover:-translate-y-2 transition select-none`;
+            card.className = `w-40 h-56 rounded-2xl border ${colorClasses} bg-gradient-to-b flex flex-col items-center ${esNivelMaestro ? "justify-center gap-4" : "justify-between"} p-4 cursor-grab active:cursor-grabbing hover:-translate-y-2 transition select-none`;
             const img = document.createElement("img");
             img.src = `${assetUrl}images/signos/${signo.nombre}.svg`;
-            img.alt = signo.nombre;
-            img.className =
-                "w-14 h-14 object-contain pointer-events-none brightness-0 invert";
+            img.alt = ""; // Buit perquè el text del nom ja és visible a sota
+            img.setAttribute("aria-hidden", "true");
+            img.className ="w-16 h-16 object-contain pointer-events-none brightness-0 invert";
             const spanNombre = document.createElement("span");
-            spanNombre.className = "pointer-events-none font-medium";
+            spanNombre.className ="pointer-events-none text-lg font-medium text-white text-center";
             spanNombre.textContent = signo.nombre;
             card.append(img, spanNombre);
 
-            //Afegir metall si no és el nivell maestro
+            // Afegir metall si no és el nivell maestro
             if (!esNivelMaestro) {
                 const spanMetal = document.createElement("span");
                 spanMetal.className =
-                    "text-xs text-slate-300 pointer-events-none";
-                spanMetal.textContent = `${signo.simbolo_metal || ""} ${signo.nombre_metal || ""}`;
+                    "text-base text-slate-100 pointer-events-none text-center";
+                spanMetal.textContent =
+                    `${signo.simbolo_metal || ""} ${signo.nombre_metal || ""}`.trim();
                 card.append(spanMetal);
             }
 
