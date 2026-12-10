@@ -38,8 +38,10 @@
                     data-indice="{{ $index }}" data-completada="false">
 
                     <div class="top">
-                        <div class="small">
-                            <h2>{{ $constelacion->nombre }}</h2>
+                        <div class="small" class="texto" data-id="{{ $constelacion->nivel->id }}"
+                            data-nombre="{{ $constelacion->nivel->nombre }}">
+                            <h2> Nivel {{ $index + 1 }} - {{ $constelacion->nivel->nombre }}
+                                - {{ $constelacion->nombre }}</h2>
                             <span class="texto">
                                 {{ $constelacion->descripcion_cientifica }}
                             </span>
@@ -50,21 +52,12 @@
                     <div class="layout play">
                         <section class="panel">
                             <div class="sub">
+
                                 <div class="final-victoria">
-                                    @if ($constelacion->nivel)
-                                        <div class="texto" data-id="{{ $constelacion->nivel->id }}"
-                                            data-nombre="{{ $constelacion->nivel->nombre }}">
-                                            <h2> Nivel {{ $index + 1 }} - {{ $constelacion->nivel->nombre }}</h2>
-                                        </div>
-                                    @endif
-                                </div>
-                                <div class="final-victoria">
-                                    <span class="texto">Arrastra la estrella del cuerpo celeste para encajar en el punto del cielo.
-                                        <br>Toca un punto del cielo para recibir una pista y elige el  cuerpo
-                                        celeste que encaja.
+                                    <span class="texto">Arrastra la estrella del cuerpo celeste para encajar en el
+                                        punto del cielo.
                                     </span>
                                 </div>
-                                <div class="fb"></div>
                             </div>
 
                             <div class="small ins"></div>
@@ -77,22 +70,6 @@
                         </section>
                         <div class="final-victoria">
                             <aside class="panel">
-
-                                <h2>Elementos Alquimicos</h2>
-
-                                <div class="elementos">
-
-                                    <div class="elementos_alquimicos" id="elementos_alquimicos">
-                                        @foreach ($elementosAlquimicos as $elemento)
-                                            <div class="elemento_alquimico" data-id="{{ $elemento->id }}"
-                                                data-nombre="{{ $elemento->nombre }}">
-                                            </div>
-                                        @endforeach
-
-                                    </div>
-                                </div>
-
-
 
                                 <h2>Cuerpos Celestes</h2>
                                 <div class="final-victoria">
