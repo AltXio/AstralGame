@@ -10,15 +10,15 @@
 
 .texto {
     margin-top: 10px;
-    margin-bottom: 20px;
-    color: rgb(238, 233, 233);
+    margin-bottom: 10px;
+    color: #f4f6ff;
     font-size: 13px;
 }
 
 .texto-victoria {
     margin-top: 10px;
     margin-bottom: 20px;
-    color: rgb(238, 233, 233);
+    color: #e6ebff;
     font-size: 13px;
 }
 
@@ -41,10 +41,10 @@
 }
 
 :root {
-    --ink: #eeeafa;
-    --muted: #aab3d4;
-    --gold: #d8c58b;
-    --violet: #b7a6e8;
+    --ink: #f4f6ff;
+    --muted: #d6dcf5;
+    --gold: #e6d39a;
+    --violet: #c5b6f2;
     --good: #8ed6b0;
     --bad: #e8a0a0;
 
@@ -87,7 +87,8 @@ body {
 main {
     max-width: 1280px;
     margin: auto;
-    padding: 22px 4vw 50px
+    padding: 22px 4vw 10px;
+    color: var(--ink);
 }
 
 .top {
@@ -104,10 +105,6 @@ h1 {
     margin: 0 0 6px
 }
 
-.sub {
-    margin: 10px
-}
-
 .final-victoria[hidden] {
     display: none;
 }
@@ -118,14 +115,14 @@ h1 {
     color: #f2e9cf
 }
 
-button {
+main button {
     border: 1px solid #59618a;
     background: #171d49;
-    color: rgb(238, 233, 233);
+    color: #f4f6ff;
     padding: 9px 14px;
     border-radius: 20px;
     cursor: pointer;
-    font: 12px Arial
+    font: 12px Arial;
 }
 
 button:focus-visible,
@@ -147,14 +144,6 @@ button:focus-visible,
     stroke-width: 2;
 }
 
-.node.seleccionado .hueco {
-    stroke: #ffd84d;
-    stroke-width: 2.5;
-    stroke-dasharray: none;
-    fill: rgba(255, 216, 77, 0.18);
-    filter: drop-shadow(0 0 6px rgba(255, 216, 77, 0.7));
-}
-
 button.on,
 button.primary {
     border-color: #b9a9e8;
@@ -174,17 +163,30 @@ button:disabled {
 
 .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(290px, .8fr);
-    gap: 16px
+    grid-template-columns: minmax(0, 3.2fr) minmax(230px, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.layout > .final-victoria:not([hidden]) {
+    position: relative;
+    min-height: 0;
+}
+
+.layout > .final-victoria > aside.panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .constelacion-item[data-completada="true"] .layout {
-    grid-template-columns: minmax(0, 720px);
+    grid-template-columns: minmax(0, min(calc((100% - 16px) * 3.2 / 4.2), calc(100% - 16px - 230px)));
     justify-content: center;
 }
 
 .constelacion-item[data-completada="true"] .top {
-    max-width: 720px;
+    max-width: min(calc((100% - 16px) * 3.2 / 4.2), calc(100% - 16px - 230px));
     margin-left: auto;
     margin-right: auto;
 }
@@ -198,6 +200,11 @@ button:disabled {
     text-align: justify;
 }
 
+.constelacion-item[data-completada="true"] .top .texto h3 {
+    margin: 6px 0 4px;
+    color: rgb(238, 233, 233);
+}
+
 .panel {
     border: 2px solid #cbced8;
     border-radius: 14px;
@@ -205,32 +212,36 @@ button:disabled {
     min-width: 0
 }
 
-h2 {
-    font-size: 20px;
+main h2 {
+    font-size: 23px;
     font-weight: 400;
     margin: 0 0 5px;
-    color: rgb(238, 233, 233)
+    color: #f4f6ff;
 }
 
 
-h3 {
-    font-size: 15px;
+main h3 {
+    font-size: 20px;
     font-weight: 400;
-    margin: 14px 0 6px
+    margin: 14px 0 6px;
+    color: #f4f6ff;
 }
 
 .small {
-    font-size: 12px;
-    color: rgb(202, 194, 194);
-    margin: 10px
+    font-size: 15px;
+    color: #d6dcf5;
+    margin: 5px
+}
+
+.small.ins:empty {
+    display: none;
 }
 
 .sky {
-    height: 460px;
+    height: 540px;
     margin-top: 10px;
     border-radius: 12px;
-    height: 400px;
-    overflow: hidden
+    overflow: hidden;
 }
 
 .sky svg,
@@ -260,10 +271,6 @@ h3 {
     stroke: #91a7e4;
     stroke-width: 1.2;
     stroke-dasharray: 3 3
-}
-
-.node {
-    cursor: pointer
 }
 
 .node:hover .ring {
@@ -300,26 +307,7 @@ h3 {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 12px
-}
-
-.fb {
-    font: 12px/1.55 Arial;
-    min-height: 50px;
-    margin-top: 10px;
-    color: #cdd6f4
-}
-
-.fb.good {
-    color: var(--good)
-}
-
-.fb.bad {
-    color: var(--bad)
-}
-
-.fb.hint {
-    color: #f0dca0
+    margin-top: 8px
 }
 
 .inv-imagen[hidden] {
@@ -346,14 +334,16 @@ h3 {
 
 .cuerpos_celestes {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 10px;
     align-items: start;
+    align-content: start;
     margin-top: 10px;
-    margin-bottom: 10px;
+    margin-bottom: 0;
+    flex: 1 1 0;
+    min-height: 0;
 
-    /* Solo se ven 2 filas (4 cards); el resto con scroll */
-    max-height: 375px;
+    /* Una estrella por fila; el resto con scroll dentro de la altura de la caja */
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 6px;
@@ -617,8 +607,21 @@ h3 {
 }
 
 @media(max-width:860px) {
-    .layout {
-        grid-template-columns: 1fr
+    .layout,
+    .constelacion-item[data-completada="true"] .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .constelacion-item[data-completada="true"] .top {
+        max-width: none;
+    }
+
+    .layout > .final-victoria > aside.panel {
+        position: static;
+    }
+
+    .cuerpos_celestes {
+        max-height: 420px;
     }
 
     .grid {
