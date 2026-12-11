@@ -286,6 +286,39 @@ let intentos = 0, errores = 0, ayudas = 0, completada = false;;
 
 const CLAVE_GUARDADO = "constelaciones_guardadas";
 const CLAVE_ESTADO_JUEGO = "constelaciones_estado_juego";
+const CLAVE_SESION_TOKEN = "constelaciones_sesion_token";
+
+function limpiarProgresoConstelaciones() {
+    try {
+        localStorage.removeItem(CLAVE_GUARDADO);
+        localStorage.removeItem(CLAVE_SESION_TOKEN);
+        sessionStorage.removeItem(CLAVE_ESTADO_JUEGO);
+    } catch (error) {
+        console.error("Error al reiniciar las constelaciones:", error);
+    }
+}
+
+(function sincronizarSesionUsuario() {
+    try {
+        const tokenActual = document.querySelector('meta[name="csrf-token"]')?.content || "";
+        const tokenGuardado = localStorage.getItem(CLAVE_SESION_TOKEN) || "";
+        if (tokenActual && tokenActual !== tokenGuardado) {
+            localStorage.removeItem(CLAVE_GUARDADO);
+            sessionStorage.removeItem(CLAVE_ESTADO_JUEGO);
+            localStorage.setItem(CLAVE_SESION_TOKEN, tokenActual);
+        }
+    } catch (error) {
+        console.error("Error al sincronizar la sesión:", error);
+    }
+})();
+
+document.addEventListener("submit", function (e) {
+    const form = e.target;
+    if (form && form.matches && form.matches('form[action*="logout"]')) {
+        limpiarProgresoConstelaciones();
+    }
+});
+
 let guardadas = JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || "{}");
 
 function guardarEstadoJuego() {
