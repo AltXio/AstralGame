@@ -33,6 +33,7 @@ class LoginController extends Controller
         if($usuari && Hash::check($request-> input('password'), $usuari->password))
             {
                 Auth::login($usuari);
+                $request->session()->regenerate();
                 $response = redirect('/');
             }
             else {

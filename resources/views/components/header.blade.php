@@ -66,4 +66,17 @@
         menu.classList.toggle('hidden');
         menu.classList.toggle('flex');
     });
+
+    document.addEventListener('submit', function(e) {
+        if (e.target && e.target.matches('form[action*="logout"]')) {
+            try {
+                localStorage.removeItem('constelaciones_guardadas');
+                localStorage.removeItem('constelaciones_sesion_token');
+                localStorage.removeItem('constelaciones_usuario_id');
+                sessionStorage.removeItem('constelaciones_estado_juego');
+            } catch (error) {
+                console.error('Error al reiniciar las constelaciones:', error);
+            }
+        }
+    });
 </script>

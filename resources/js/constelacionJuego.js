@@ -1,4 +1,3 @@
-
 const coordenadasConstelacion = [
     {
         nombre: "Orión",
@@ -287,11 +286,13 @@ let intentos = 0, errores = 0, ayudas = 0, completada = false;;
 const CLAVE_GUARDADO = "constelaciones_guardadas";
 const CLAVE_ESTADO_JUEGO = "constelaciones_estado_juego";
 const CLAVE_SESION_TOKEN = "constelaciones_sesion_token";
+const CLAVE_USUARIO_ID = "constelaciones_usuario_id";
 
 function limpiarProgresoConstelaciones() {
     try {
         localStorage.removeItem(CLAVE_GUARDADO);
         localStorage.removeItem(CLAVE_SESION_TOKEN);
+        localStorage.removeItem(CLAVE_USUARIO_ID);
         sessionStorage.removeItem(CLAVE_ESTADO_JUEGO);
     } catch (error) {
         console.error("Error al reiniciar las constelaciones:", error);
@@ -300,12 +301,23 @@ function limpiarProgresoConstelaciones() {
 
 (function sincronizarSesionUsuario() {
     try {
+        const usuarioActual = document.querySelector('[data-usuario-id]')?.dataset.usuarioId || "";
+        const usuarioGuardado = localStorage.getItem(CLAVE_USUARIO_ID) || "";
         const tokenActual = document.querySelector('meta[name="csrf-token"]')?.content || "";
         const tokenGuardado = localStorage.getItem(CLAVE_SESION_TOKEN) || "";
-        if (tokenActual && tokenActual !== tokenGuardado) {
+
+        const cambioUsuario = Boolean(usuarioActual && usuarioActual !== usuarioGuardado);
+        const cambioToken = Boolean(tokenActual && tokenActual !== tokenGuardado);
+
+        if (cambioUsuario || cambioToken) {
             localStorage.removeItem(CLAVE_GUARDADO);
             sessionStorage.removeItem(CLAVE_ESTADO_JUEGO);
-            localStorage.setItem(CLAVE_SESION_TOKEN, tokenActual);
+            if (usuarioActual) {
+                localStorage.setItem(CLAVE_USUARIO_ID, usuarioActual);
+            }
+            if (tokenActual) {
+                localStorage.setItem(CLAVE_SESION_TOKEN, tokenActual);
+            }
         }
     } catch (error) {
         console.error("Error al sincronizar la sesión:", error);
