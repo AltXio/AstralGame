@@ -16,7 +16,7 @@
     </header>
 
     <canvas id="cosmic-bg-canvas" class="fixed inset-0 -z-10 w-full h-full pointer-events-none"></canvas>
-    <main>
+    <main data-usuario-id="{{ auth()->id() }}">
 
         <div class="header">
             <h2>Constelaciones</h2>
